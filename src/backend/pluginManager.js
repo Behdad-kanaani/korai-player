@@ -160,6 +160,10 @@ class PluginManager {
     const entries = zip.getEntries();
     if (entries.length === 0) throw new Error('Plugin ZIP is empty');
     if (entries.length > MAX_ZIP_ENTRIES) throw new Error(`Plugin ZIP contains too many files (max ${MAX_ZIP_ENTRIES})`);
+    const safeDestination = resolveSafePath(destination, this.pluginsDir, { allowHome: false });
+    if (!safeDestination || !isPathInside(fs.realpathSync.native(this.pluginsDir), safeDestination)) {
+      throw new Error('Invalid plugin destination');
+    }
 
     let totalSize = 0;
     for (const entry of entries) {
@@ -173,8 +177,8 @@ class PluginManager {
         throw new Error(`Unsafe ZIP entry: ${entryName}`);
       }
 
-      const target = resolveSafePath(entryName, destination, { allowHome: false });
-      if (!target || !isPathInside(destination, target)) {
+      const target = resolveSafePath(entryName, safeDestination, { allowHome: false });
+      if (!target || !isPathInside(safeDestination, target)) {
         throw new Error(`ZIP entry escapes destination: ${entryName}`);
       }
 

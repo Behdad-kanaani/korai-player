@@ -15,7 +15,7 @@ test('playlist imports reject traversal and canonical symlink escapes', () => {
     fs.writeFileSync(allowedTrack, 'allowed');
     fs.writeFileSync(outsideTrack, 'outside');
 
-    assert.equal(resolvePlaylistImportPath('allowed.mp3', playlistRoot), fs.realpathSync(allowedTrack));
+    assert.equal(resolvePlaylistImportPath('allowed.mp3', playlistRoot), fs.realpathSync.native(allowedTrack));
     assert.equal(resolvePlaylistImportPath(path.relative(playlistRoot, outsideTrack), playlistRoot), null);
     assert.equal(resolvePlaylistImportPath(outsideTrack, playlistRoot), null);
 
@@ -40,7 +40,7 @@ test('playlist file URIs are decoded by URL rules and remote schemes are rejecte
     fs.writeFileSync(track, 'audio');
     const fileUri = pathToFileURL(track).href;
     assert.equal(normalizePlaylistLocation(fileUri), track);
-    assert.equal(resolvePlaylistImportPath(fileUri, root), fs.realpathSync(track));
+    assert.equal(resolvePlaylistImportPath(fileUri, root), fs.realpathSync.native(track));
     assert.equal(normalizePlaylistLocation('https://example.invalid/track.mp3'), null);
     assert.equal(normalizePlaylistLocation('file:///bad%2'), null);
   } finally {

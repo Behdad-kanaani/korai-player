@@ -46,7 +46,7 @@ test('plugin registry is persisted in SQLite and restored without a JSON registr
       database: getDb()
     });
     assert.equal(restoredManager.getPlugin('vendor/plugin').enabled, false);
-    assert.equal(restoredManager.getPlugin('vendor/plugin').path, pluginPath);
+    assert.equal(restoredManager.getPlugin('vendor/plugin').path, fs.realpathSync.native(pluginPath));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

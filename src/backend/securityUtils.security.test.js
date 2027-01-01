@@ -92,7 +92,7 @@ test('resolveSafePath rejects traversal and symlink escapes, including missing l
     assert.equal(resolveSafePath('../korai-outside/secret.txt', root, { allowHome: false }), null);
     assert.equal(resolveSafePath(path.join(link, 'secret.txt'), root, { allowHome: false }), null);
     assert.equal(resolveSafePath(path.join(root, 'inside', 'new.txt'), root, { allowHome: false }),
-      path.join(root, 'inside', 'new.txt'));
+      path.join(fs.realpathSync.native(root), 'inside', 'new.txt'));
     assert.equal(isPathInside(root, path.join(root, 'inside', 'ok.txt')), true);
     assert.equal(isPathInside(root, outside), false);
   } finally {
@@ -108,7 +108,7 @@ test('resolveExistingFile canonicalizes files and enforces extension allowlists'
     const secret = path.join(root, 'secret.txt');
     fs.writeFileSync(audio, 'audio');
     fs.writeFileSync(secret, 'secret');
-    assert.equal(resolveExistingFile(audio, { allowedExtensions: ['.mp3'] }), fs.realpathSync(audio));
+    assert.equal(resolveExistingFile(audio, { allowedExtensions: ['.mp3'] }), fs.realpathSync.native(audio));
     assert.equal(resolveExistingFile(secret, { allowedExtensions: ['.mp3'] }), null);
     assert.equal(resolveExistingFile(path.join(root, 'missing.mp3')), null);
   } finally {
@@ -167,7 +167,7 @@ test('resolveExistingFile optionally requires canonical containment in an allowe
     fs.writeFileSync(insideFile, 'inside');
     fs.writeFileSync(outsideFile, 'outside');
 
-    assert.equal(resolveExistingFile(insideFile, { allowedRoots: [root], allowedExtensions: ['.mp3'] }), fs.realpathSync(insideFile));
+    assert.equal(resolveExistingFile(insideFile, { allowedRoots: [root], allowedExtensions: ['.mp3'] }), fs.realpathSync.native(insideFile));
     assert.equal(resolveExistingFile(outsideFile, { allowedRoots: [root], allowedExtensions: ['.mp3'] }), null);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

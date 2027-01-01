@@ -32,6 +32,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Build renderer bundle
+        run: npm run build:renderer
       - name: Run static audit and tests
         run: npm run check
 

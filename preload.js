@@ -50,6 +50,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     minimizeWindow: () => ipcRenderer.send('minimize-window'),
     maximizeWindow: () => ipcRenderer.send('maximize-window'),
     closeWindow: () => ipcRenderer.send('close-window'),
+    getWindowState: () => ipcRenderer.invoke('get-window-state'),
+    onWindowStateChanged: (callback) => {
+        const wrapper = (event, state) => callback(state);
+        ipcRenderer.on('window-state-changed', wrapper);
+        return () => ipcRenderer.removeListener('window-state-changed', wrapper);
+    },
     
     // MINI-PLAYER CONTROLS
     openMiniPlayer: (track, playing) => ipcRenderer.send('open-mini-player', track, playing),

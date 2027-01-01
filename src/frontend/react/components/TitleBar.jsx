@@ -1,8 +1,28 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 export default function TitleBar() {
+    const [isMaximized, setIsMaximized] = useState(false);
+
+    useEffect(() => {
+        let disposed = false;
+        let removeStateListener;
+
+        window.electronAPI?.getWindowState?.().then(state => {
+            if (!disposed) setIsMaximized(Boolean(state?.isMaximized));
+        }).catch(() => {});
+
+        removeStateListener = window.electronAPI?.onWindowStateChanged?.(state => {
+            setIsMaximized(Boolean(state?.isMaximized));
+        });
+
+        return () => {
+            disposed = true;
+            removeStateListener?.();
+        };
+    }, []);
+
     return (
-        <>
+        <div className="custom-title-bar">
             <div className="title-bar-brand">
                 <i className="fa-solid fa-compact-disc spin-logo titlebar-logo-icon" aria-hidden="true" />
                 <span>KORAI Music Player</span>
@@ -34,10 +54,10 @@ export default function TitleBar() {
                     className="win-btn"
                     id="winMaximizeBtn"
                     type="button"
-                    aria-label="Maximize window"
+                    aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
                     onClick={() => window.electronAPI.maximizeWindow()}
                 >
-                    <i className="fa-regular fa-square" aria-hidden="true" />
+                    <i className={`fa-${isMaximized ? 'regular fa-window-restore' : 'regular fa-square'}`} aria-hidden="true" />
                 </button>
                 <button
                     className="win-btn close"
@@ -49,6 +69,6 @@ export default function TitleBar() {
                     <i className="fa-solid fa-xmark" aria-hidden="true" />
                 </button>
             </div>
-        </>
+        </div>
     );
 }

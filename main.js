@@ -945,6 +945,19 @@ async function createWindow() {
             } catch(e){}
         });
 
+        const sendMainWindowState = () => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('window-state-changed', {
+                    isMaximized: mainWindow.isMaximized(),
+                    isFullScreen: mainWindow.isFullScreen()
+                });
+            }
+        };
+        mainWindow.on('maximize', sendMainWindowState);
+        mainWindow.on('unmaximize', sendMainWindowState);
+        mainWindow.on('enter-full-screen', sendMainWindowState);
+        mainWindow.on('leave-full-screen', sendMainWindowState);
+
         mainWindow.on('close', (event) => {
             if (!isQuitting) {
                 let stayInTray = true;
@@ -1168,6 +1181,17 @@ registerIpcListener('open-mini-player', (event, currentTrack, isPlaying) => {
 
     miniPlayerWindow.loadURL(`korai://${KORAI_HOST}/index.html?mode=mini`);
 
+    const sendMiniWindowState = () => {
+        if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+            miniPlayerWindow.webContents.send('window-state-changed', {
+                isMaximized: miniPlayerWindow.isMaximized(),
+                isFullScreen: miniPlayerWindow.isFullScreen()
+            });
+        }
+    };
+    miniPlayerWindow.on('maximize', sendMiniWindowState);
+    miniPlayerWindow.on('unmaximize', sendMiniWindowState);
+
     miniPlayerWindow.webContents.on('did-finish-load', () => {
         if (lastTrackState && miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
             miniPlayerWindow.webContents.send('state-updated', lastTrackState);
@@ -1318,22 +1342,48 @@ registerIpcHandler('select-audio-folder', async (event) => {
 
 // WINDOW CONTROL HANDLERS
 
-registerIpcListener('minimize-window', () => {
-    if (mainWindow) mainWindow.minimize();
+registerIpcHandler('get-window-state', (event) => {
+    const targetWindow = BrowserWindow.fromWebContents(event.sender);
+    if (!targetWindow || targetWindow.isDestroyed()) {
+        return { isMaximized: false, isFullScreen: false };
+    }
+    return {
+        isMaximized: targetWindow.isMaximized(),
+        isFullScreen: targetWindow.isFullScreen()
+    };
 });
 
-registerIpcListener('maximize-window', () => {
-    if (mainWindow) {
-        if (mainWindow.isMaximized()) {
-            mainWindow.unmaximize();
+registerIpcListener('minimize-window', (event) => {
+    const targetWindow = BrowserWindow.fromWebContents(event.sender);
+    if (targetWindow && !targetWindow.isDestroyed() && targetWindow.isResizable()) {
+        targetWindow.minimize();
+    }
+});
+
+registerIpcListener('maximize-window', (event) => {
+    const targetWindow = BrowserWindow.fromWebContents(event.sender);
+    if (targetWindow && !targetWindow.isDestroyed() && targetWindow.isResizable()) {
+        if (targetWindow.isMaximized()) {
+            targetWindow.unmaximize();
         } else {
-            mainWindow.maximize();
+            targetWindow.maximize();
         }
     }
 });
 
-registerIpcListener('close-window', () => {
-    if (mainWindow) mainWindow.close();
+registerIpcListener('close-window', (event) => {
+    const targetWindow = BrowserWindow.fromWebContents(event.sender);
+    if (!targetWindow || targetWindow.isDestroyed()) return;
+
+    if (targetWindow === miniPlayerWindow) {
+        lastTrackState = null;
+        targetWindow.close();
+        return;
+    }
+
+    if (targetWindow === mainWindow) {
+        targetWindow.close();
+    }
 });
 
 // TAG EDITOR HANDLER

@@ -527,12 +527,21 @@ export default function ExplorerInteractions() {
             props.style = { ...props.style, display: searchLoading ? 'none' : 'grid' };
             props.children = searchResults
                 ? renderCards(searchResults, 'explorerNoResults', 'explorerNoResultsHint')
-                : query.trim() ? null : <EmptyState icon="fa-magnifying-glass" title={translate('explorerSearchInputHint', language)} />;
+                : query.trim() ? null : <EmptyState
+                    icon="fa-magnifying-glass"
+                    title={translate('explorerSearchInputHint', language)}
+                    description={translate('explorerSearchInputDesc', language)}
+                    className="search"
+                />;
         }
         if (id === 'searchSkeleton') props.style = { ...props.style, display: searchLoading ? 'grid' : 'none' };
-        if (id === 'searchMeta') props.children = searchResults && !searchResults.error
-            ? <span>{translatedCount('explorerResultsCount', searchResults.length, language)}</span>
-            : null;
+        if (id === 'searchMeta') {
+            const hasResultCount = Boolean(searchResults && !searchResults.error);
+            props.style = { ...props.style, display: hasResultCount ? 'flex' : 'none' };
+            props.children = hasResultCount
+                ? <span>{translatedCount('explorerResultsCount', searchResults.length, language)}</span>
+                : null;
+        }
         if (id === 'nrGrid') {
             props.style = { ...props.style, display: discoverLoading ? 'none' : 'grid' };
             props.children = discoverResults

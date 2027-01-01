@@ -150,6 +150,14 @@ test('all frontend screens render from React page components', () => {
     }
 });
 
+test('window title-bar controls expose minimize, maximize and close actions', () => {
+    const markup = renderToStaticMarkup(React.createElement(pagesModule.exports.PlayerPage));
+    assert.match(markup, /<div class="custom-title-bar">/);
+    assert.match(markup, /id="winMinimizeBtn"[^>]*aria-label="Minimize window"/);
+    assert.match(markup, /id="winMaximizeBtn"[^>]*aria-label="Maximize window"/);
+    assert.match(markup, /id="winCloseBtn"[^>]*aria-label="Close window"/);
+});
+
 test('settings controls render with React-managed defaults and active navigation', () => {
     global.window = { translations: { en: { settingsNavPlayback: 'Playback translated' } } };
     global.localStorage = { getItem: key => key === 'user_lang' ? 'en' : null };
@@ -184,7 +192,7 @@ test('plugin manager renders React-owned search, filters, and plugin list', () =
 });
 
 test('Explorer interactions render React-owned tabs and no longer use an inline controller', () => {
-    global.window = { translations: { en: {} }, location: { href: 'http://localhost/', protocol: 'http:' } };
+    global.window = { translations: require('../lang'), location: { href: 'http://localhost/', protocol: 'http:' } };
     global.localStorage = { getItem: key => key === 'user_lang' ? 'en' : null };
     try {
         const markup = renderToStaticMarkup(React.createElement(explorerModule.exports.default));
@@ -192,9 +200,18 @@ test('Explorer interactions render React-owned tabs and no longer use an inline 
         assert.match(markup, /id="filtersContainer"/);
         assert.match(markup, /role="tablist"/);
         assert.match(markup, /id="musicdelModal"/);
+        assert.match(markup, /Search for music/);
+        assert.match(markup, /Enter a track, artist, album, or playlist above to get started\./);
+        assert.match(markup, /id="searchMeta"[^>]*style="display:none"/);
+        assert.doesNotMatch(markup, /explorerSearchInputHint/);
         const explorerHtml = fs.readFileSync(path.join(__dirname, '..', 'explorer.html'), 'utf8');
         assert.doesNotMatch(explorerHtml, /<script>\s*\(async function\(\)/);
         assert.match(explorerHtml, /src="react-ui\.bundle\.js"/);
+
+        global.localStorage = { getItem: key => key === 'user_lang' ? 'fa' : null };
+        const persianMarkup = renderToStaticMarkup(React.createElement(explorerModule.exports.default));
+        assert.match(persianMarkup, /موسیقی موردنظرتان را جستجو کنید/);
+        assert.match(persianMarkup, /برای شروع، نام آهنگ، خواننده، آلبوم یا فهرست پخش را بالا وارد کنید\./);
     } finally {
         delete global.window;
         delete global.localStorage;

@@ -66,3 +66,40 @@ jobs:
         run: npm ci
       - name: Build unpacked ${{ matrix.platform }} app
         run: npm run build -- --${{ matrix.target }} --dir
+
+  android:
+    name: Build Android debug APK
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.6.0
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Compile Android debug APK
+        run: npm run build:android:debug -- --stacktrace
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: korai-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

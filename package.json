@@ -20,7 +20,11 @@
     "test": "node --test",
     "audit:static": "node scripts/static-audit.js",
     "check": "npm run audit:static && npm test",
-    "plugin": "node scripts/korai-plugin.js"
+    "plugin": "node scripts/korai-plugin.js",
+    "build:android:web": "npm run build:renderer",
+    "build:android:debug": "npm run build:renderer && node scripts/android-gradle.js :app:assembleDebug",
+    "build:android:release": "npm run build:renderer && node scripts/android-gradle.js :app:assembleRelease",
+    "build:android:bundle": "npm run build:renderer && node scripts/android-gradle.js :app:bundleRelease"
   },
   "author": {
     "name": "Behdad Kanaani"

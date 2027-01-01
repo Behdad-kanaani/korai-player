@@ -93,6 +93,46 @@ if (!markdownExclusions.includes('!**/*.test.js') || !markdownExclusions.include
 }
 if (fs.existsSync(path.join(ROOT, 'src/frontend/additional.css')) || fs.readFileSync(path.join(ROOT, 'src/frontend/index.html'), 'utf8').includes('additional.css')) issues.push('index.html still references removed additional.css');
 
+// Android port regression checks. These are source-level guards; the actual
+// Android compilation and device tests run in the dedicated CI job.
+for (const requiredFile of [
+  'android/settings.gradle.kts',
+  'android/build.gradle.kts',
+  'android/app/build.gradle.kts',
+  'android/app/src/main/AndroidManifest.xml',
+  'android/app/src/main/java/com/korai/player/MainActivity.kt',
+  'android/app/src/main/java/com/korai/player/AndroidBridge.kt',
+  'android/app/src/main/java/com/korai/player/AndroidLibraryStore.kt',
+  'android/app/src/main/java/com/korai/player/MobileApiServer.kt',
+  'android/app/src/main/java/com/korai/player/KoraiPlaybackService.kt',
+  'src/frontend/android-platform.js',
+  'src/frontend/styles/android-mobile.css'
+]) {
+  if (!exists(requiredFile)) issues.push(`Android port file is missing: ${requiredFile}`);
+}
+const androidManifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+const androidActivity = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/korai/player/MainActivity.kt'), 'utf8');
+const androidService = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/korai/player/KoraiPlaybackService.kt'), 'utf8');
+const androidAppGradle = fs.readFileSync(path.join(ROOT, 'android/app/build.gradle.kts'), 'utf8');
+if (!androidManifest.includes('FOREGROUND_SERVICE_MEDIA_PLAYBACK') || !androidManifest.includes('foregroundServiceType="mediaPlayback"')) {
+  issues.push('Android media playback foreground-service permissions/type are missing');
+}
+if (!androidManifest.includes('POST_NOTIFICATIONS') || !androidManifest.includes('android:exported="true"')) {
+  issues.push('Android notification or exported media-session configuration is missing');
+}
+if (!androidActivity.includes('allowFileAccess = false') || !androidActivity.includes('allowContentAccess = false') || !androidActivity.includes('WebViewAssetLoader')) {
+  issues.push('Android WebView must load packaged assets without direct filesystem/content access');
+}
+if (!androidService.includes('MediaSessionService') || !androidService.includes('queueIds') || !androidService.includes('EXTRA_INTERNAL_TOKEN')) {
+  issues.push('Android Media3 service handoff/session persistence guard is incomplete');
+}
+if (!androidAppGradle.includes('compileSdk = 37') || !androidAppGradle.includes('minSdk = 26')) {
+  issues.push('Android SDK configuration does not match the supported API range');
+}
+if (!rendererSource.includes("window.KORAI_PLATFORM === 'android'")) {
+  issues.push('Renderer must recognize the Android platform and isolate Android-only behavior');
+}
+
 if (issues.length) {
   console.error('KORAI static audit: FAILED');
   for (const issue of issues) console.error(`- ${issue}`);

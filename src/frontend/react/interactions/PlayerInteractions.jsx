@@ -81,12 +81,116 @@ export function LibraryTable({ data, selectedIds, onSelectionChange }) {
     };
 
     if (data.empty) {
+        if (typeof window !== 'undefined' && window.KORAI_PLATFORM === 'android') {
+            return (
+                <div className="android-empty-library">
+                    <i className="fa-solid fa-headphones-simple" />
+                    <span>{data.labels.emptyLibrary}</span>
+                    <button type="button" onClick={() => window.handleImport?.()}>
+                        <i className="fa-solid fa-plus" /> {window.t?.('importFirstTrack') || 'Import music'}
+                    </button>
+                </div>
+            );
+        }
         return (
             <div className="empty-illustration-state">
                 <i className="fa-solid fa-compact-disc" />
                 <h3>{data.labels.emptyLibrary}</h3>
                 <p>{data.labels.emptyLibraryDesc}</p>
             </div>
+        );
+    }
+
+    if (typeof window !== 'undefined' && window.KORAI_PLATFORM === 'android') {
+        return (
+            <section className="android-library">
+                <div className="android-library-header">
+                    <div>
+                        <span className="android-eyebrow">{data.rows.length} {window.t?.('tracksCount') || 'tracks'}</span>
+                        <h2>{data.labels.libraryArchive}</h2>
+                    </div>
+                    <div className="android-library-sort">
+                        <select id="libSortSelect" aria-label={data.labels.sortBy}
+                            value={data.sortKey}
+                            onChange={event => window.changeLibrarySorting(event.target.value)}>
+                            {data.sortOptions.map(option => <option value={option.value} key={option.value}>{option.label}</option>)}
+                        </select>
+                        <button className="sort-dir-toggle-btn" type="button"
+                            onClick={() => window.toggleLibrarySortOrder()}
+                            aria-label={data.labels.toggleOrder}>
+                            <i className={`fa-solid ${data.sortOrder === 'asc' ? 'fa-arrow-up-wide-short' : 'fa-arrow-down-wide-short'}`} />
+                        </button>
+                    </div>
+                </div>
+
+                {data.genres.length > 0 && (
+                    <label className="android-library-genre">
+                        <i className="fa-solid fa-filter" />
+                        <select aria-label={data.labels.filterByGenre}
+                            value={data.genreFilter}
+                            onChange={event => window.setLibraryGenreFilter(event.target.value)}>
+                            <option value="all">{data.labels.allGenres}</option>
+                            {data.genres.map(genre => (
+                                <option value={genre.raw} key={genre.norm}>{genre.display} ({genre.count})</option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+
+                {selectedIds.length > 0 && (
+                    <button id="editSelectedTagsBtn" className="android-library-bulk-edit" type="button"
+                        onClick={() => window.openBatchTagEditor?.()}>
+                        <i className="fa-solid fa-tags" />
+                        {data.labels.bulkEdit.replace('{count}', String(selectedIds.length))}
+                    </button>
+                )}
+
+                <div className="android-library-list">
+                    {visibleTracks.map(track => {
+                        const trackId = Number(track.id);
+                        const isActive = String(data.currentTrackId) === String(track.id);
+                        const isSelected = selected.has(trackId);
+                        return (
+                            <div className={`android-library-row${isActive ? ' is-active' : ''}`} key={track.id}>
+                                <label className="android-library-select">
+                                    <input type="checkbox" checked={isSelected}
+                                        aria-label={`${data.labels.selectTrack}: ${track.title || 'Untitled'}`}
+                                        onChange={event => changeSelection(trackId, event.target.checked)} />
+                                </label>
+                                <button className="android-library-play" type="button"
+                                    onClick={() => window.playTrack?.(track.id, 'library')}
+                                    onContextMenu={event => {
+                                        event.preventDefault();
+                                        window.showPlaylistContextMenu?.(track.id, event.clientX, event.clientY);
+                                    }}>
+                                    <span className="android-row-cover">
+                                        {track.coverUrl
+                                            ? <img src={track.coverUrl} alt="" loading="lazy" />
+                                            : <i className="fa-solid fa-music" />}
+                                        {isActive && data.isPlaying && <span className="android-row-playing"><i /><i /><i /></span>}
+                                    </span>
+                                    <span className="android-row-copy">
+                                        <strong>{track.title || 'Untitled'}</strong>
+                                        <span>{track.artist || data.labels.unknownArtist}</span>
+                                    </span>
+                                    <span className="android-row-duration">{track.durationLabel}</span>
+                                </button>
+                                <button className={`android-library-favorite${track.isLiked ? ' is-liked' : ''}`} type="button"
+                                    aria-label={window.t?.(track.isLiked ? 'favoriteRemovedNotice' : 'favoriteAddedNotice') || (track.isLiked ? 'Remove from favorites' : 'Add to favorites')}
+                                    onClick={() => window.toggleTrackFavorite?.(track.id)}>
+                                    <i className={`fa-${track.isLiked ? 'solid' : 'regular'} fa-heart`} />
+                                </button>
+                            </div>
+                        );
+                    })}
+                    {visibleCount < data.rows.length && (
+                        <button className="android-library-load-more" id="loadMoreBtn" type="button"
+                            onClick={() => setVisibleCount(value => Math.min(value + 100, data.rows.length))}>
+                            {data.labels.loadMore}
+                        </button>
+                    )}
+                </div>
+            </section>
         );
     }
 

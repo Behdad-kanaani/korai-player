@@ -4,7 +4,7 @@
 
 # KORAI Player
 
-### v1.8.0 · Local-first desktop music player
+### v1.8.0 · Local-first music player for desktop, with an Android port preview
 
 **A better way to enjoy the music you already own.**
 
@@ -22,6 +22,7 @@ Listen to your own collection without needing an account or a subscription for c
 <p>
   <img src="https://img.shields.io/badge/Windows-x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows x64">
   <img src="https://img.shields.io/badge/Electron-desktop-47848F?style=for-the-badge&logo=electron&logoColor=white" alt="Electron">
+  <img src="https://img.shields.io/badge/Android-port%20preview-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android port preview">
   <img src="https://img.shields.io/badge/Local--first-by%20design-1f8f58?style=for-the-badge" alt="Local first">
 </p>
 
@@ -356,6 +357,16 @@ npm run plugin -- create my-plugin
 
 See `package.json` for the complete list of available scripts and build targets.
 
+## Android port preview
+
+KORAI now includes an initial native Android application module alongside the desktop app. The port keeps the React player interface but adds Android-specific Kotlin services for file selection, local SQLite library storage, a loopback media API and Media3 background playback. It uses Android's Storage Access Framework instead of requesting broad access to the device's shared storage.
+
+The first mobile flow covers audio import, the local library, favorites, artists, albums, standard playlists and background playback. It is not yet feature-equivalent with the desktop edition: Electron tray/window features, the desktop updater and plugin host, several analysis tools, and full Web Audio DSP processing while backgrounded are not included.
+
+Build requirements, supported flows and current limitations are documented in [`android/README.md`](android/README.md). The Android module is a device-test preview; no prebuilt APK or signing key is included.
+
+---
+
 ## Project structure
 
 ```text
@@ -366,6 +377,7 @@ korai-player/
 ├── src/
 │   ├── backend/       # Analysis, library services, plugins, updates, persistence
 │   └── frontend/      # Player UI, audio engine, DSP, settings, explorer
+├── android/           # Native Android shell, SAF library store and Media3 playback
 ├── plugins/
 │   └── registry.json
 ├── scripts/           # Auditing and developer tooling
@@ -401,7 +413,7 @@ Copyright © 2026 Behdad Kanaani.
 
 <div align="center">
 
-### KORAI Player · v1.7.0
+### KORAI Player · v1.8.0
 
 **Your collection, organized. Your sound, your choice.**
 

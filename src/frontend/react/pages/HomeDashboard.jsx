@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AndroidHome from './AndroidHome.jsx';
 
 function text(key, fallback) {
     return window.t?.(key) || fallback;
@@ -156,12 +157,20 @@ export default function HomeDashboard({ data }) {
     const recommendationKey = tracks
         .map(track => `${track.id}:${track.isLiked ? 1 : 0}:${Number(track.playCount) || 0}`)
         .join('|');
-    const [recommendations, setRecommendations] = useState({ status: 'loading', payload: null });
+    const isAndroid = window.KORAI_PLATFORM === 'android';
+    const [recommendations, setRecommendations] = useState(() => ({
+        status: isAndroid ? 'disabled' : 'loading',
+        payload: null
+    }));
     const isPlaying = Boolean(data.isPlaying);
 
     useEffect(() => {
         let mounted = true;
         const controller = new AbortController();
+        if (isAndroid) {
+            setRecommendations({ status: 'disabled', payload: null });
+            return () => { mounted = false; controller.abort(); };
+        }
         if (!tracks.length) {
             setRecommendations({ status: 'empty', payload: null });
             return () => { mounted = false; controller.abort(); };
@@ -180,13 +189,16 @@ export default function HomeDashboard({ data }) {
                 }
             });
         return () => { mounted = false; controller.abort(); };
-    }, [apiBase, recommendationKey]);
+    }, [apiBase, isAndroid, recommendationKey]);
 
     useEffect(() => {
+        if (isAndroid) return undefined;
         window.checkPlayerConnection?.();
         const interval = window.setInterval(() => window.checkPlayerConnection?.(), 10000);
         return () => window.clearInterval(interval);
     }, []);
+
+    if (isAndroid) return <AndroidHome data={data} />;
 
     if (!tracks.length && !data.currentTrackId) {
         return (

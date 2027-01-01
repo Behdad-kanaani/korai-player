@@ -258,6 +258,45 @@ test('Player library table renders tracks and selected rows through React', () =
     }
 });
 
+test('Android library uses touch-friendly rows with selection and favorites', () => {
+    global.window = { KORAI_PLATFORM: 'android', t: () => null };
+    global.localStorage = { getItem: () => null };
+    try {
+        const labels = Object.fromEntries([
+            'emptyLibrary', 'emptyLibraryDesc', 'libraryArchive', 'rightClickTip', 'sortBy',
+            'toggleOrder', 'bulkEdit', 'filterByGenre', 'allGenres', 'title', 'album',
+            'musicalKey', 'actions', 'selectVisible', 'selectTrack', 'unknownArtist',
+            'addToList', 'delete', 'loadMore', 'selectionLimit', 'selectionLimitReached'
+        ].map(key => [key, key.includes('bulkEdit') ? 'Edit {count} tags' : key]));
+        const data = {
+            rows: [{
+                id: 8, title: 'Android Track', artist: 'KORAI', durationLabel: '3:00',
+                coverUrl: null, isLiked: true
+            }],
+            genres: [],
+            genreFilter: 'all',
+            sortKey: 'title',
+            sortOrder: 'asc',
+            currentTrackId: 8,
+            isPlaying: false,
+            empty: false,
+            sortOptions: [{ value: 'title', label: 'Title' }],
+            labels
+        };
+        const markup = renderToStaticMarkup(React.createElement(playerModule.exports.LibraryTable, {
+            data, selectedIds: [8], onSelectionChange: () => {}
+        }));
+        assert.match(markup, /class="android-library"/);
+        assert.match(markup, /class="android-library-row is-active"/);
+        assert.match(markup, /Android Track/);
+        assert.match(markup, /class="android-library-favorite is-liked"/);
+        assert.doesNotMatch(markup, /library-tracks-table/);
+    } finally {
+        delete global.window;
+        delete global.localStorage;
+    }
+});
+
 test('Home dashboard renders track data safely through React', () => {
     global.window = { t: () => null, formatBpm: () => '—', formatTime: () => '1:30' };
     global.document = { documentElement: { lang: 'en' } };
@@ -288,6 +327,42 @@ test('Home dashboard renders track data safely through React', () => {
         assert.match(markup, /class="recent-item-premium"/);
         assert.match(markup, /&lt;img src=x onerror=alert\(1\)&gt;/);
         assert.doesNotMatch(markup, /<img src=x onerror=alert/);
+    } finally {
+        delete global.window;
+        delete global.document;
+    }
+});
+
+test('Android home hides unsupported recommendations instead of showing an API error', () => {
+    global.window = { KORAI_PLATFORM: 'android', t: key => key, formatBpm: () => '—', formatTime: () => '1:30' };
+    global.document = { documentElement: { lang: 'en' } };
+    try {
+        const markup = renderToStaticMarkup(React.createElement(homeModule.exports.default, {
+            data: {
+                tracks: [{ id: 7, title: 'Test track', artist: 'Test artist', duration: 90 }],
+                currentTrack: null,
+                currentTrackId: null,
+                isPlaying: false,
+                apiPort: 3000,
+                welcomeMessage: 'Welcome',
+                greeting: 'Morning'
+            }
+        }));
+        assert.match(markup, /class="android-home"/);
+        assert.match(markup, /class="android-feature-art"/);
+        assert.match(markup, /PICK UP WHERE YOU LEFT OFF/);
+        assert.doesNotMatch(markup, /pickUpWhereLeftOff/);
+        assert.match(markup, /class="android-home-progress"/);
+        assert.match(markup, /class="android-main-controls"/);
+        assert.match(markup, /class="android-volume-control"/);
+        assert.match(markup, /class="android-track-list"/);
+        assert.doesNotMatch(markup, /android-shortcuts|ai-recommend-section|listener-profile-status|hero-cinematic-v2/);
+
+        const emptyMarkup = renderToStaticMarkup(React.createElement(homeModule.exports.default, {
+            data: { tracks: [], currentTrack: null, currentTrackId: null, isPlaying: false, apiPort: 3000, language: 'en' }
+        }));
+        assert.match(emptyMarkup, /class="android-empty-library"/);
+        assert.match(emptyMarkup, /Import your first track/);
     } finally {
         delete global.window;
         delete global.document;

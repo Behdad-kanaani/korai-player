@@ -119,6 +119,13 @@ window.apiPort = apiPort;
 window.isPlaying = isPlaying;
 window.setPlayState = setPlayState;
 window.showNotification = showNotification;
+window.togglePlay = togglePlay;
+window.playTrack = playTrack;
+window.toggleRepeat = toggleRepeat;
+window.handleImport = handleImport;
+window.setVolume = setVolume;
+window.toggleQueue = toggleQueue;
+window.getPlaybackModes = getPlaybackModes;
 
 function setEqualizerBypass(enabled) {
     eqBypassed = Boolean(enabled);
@@ -834,7 +841,8 @@ function playAlbum(albumName) {
 function updateBodyClasses() {
     const dirClass = currentLanguage === 'fa' ? 'rtl' : 'ltr';
     const miniClass = isMiniWindowMode ? 'mini-window-active' : '';
-    document.body.className = `theme-default ${dirClass} ${miniClass}`;
+    const platformClass = window.KORAI_PLATFORM === 'android' ? 'platform-android' : '';
+    document.body.className = `theme-default ${dirClass} ${miniClass} ${platformClass}`.trim();
     // Apply direction to HTML elements
     document.documentElement.dir = currentLanguage === 'fa' ? 'rtl' : 'ltr';
     document.documentElement.lang = currentLanguage;
@@ -1027,6 +1035,18 @@ function toggleRepeat() {
     updateRepeatUI();
     window.settingsStore?.set?.('repeatMode', repeatOneMode ? 'one' : repeatMode ? 'all' : 'off');
     savePlaybackState();
+    dispatchPlaybackModes();
+}
+
+function getPlaybackModes() {
+    return {
+        shuffle: shuffleMode,
+        repeat: repeatOneMode ? 'one' : repeatMode ? 'all' : 'off'
+    };
+}
+
+function dispatchPlaybackModes() {
+    window.dispatchEvent(new CustomEvent('korai:playback-modes', { detail: getPlaybackModes() }));
 }
 
 function updateRepeatUI() {
@@ -1172,6 +1192,7 @@ function toggleShuffleEnhanced() {
         showNotification(currentLanguage === 'fa' ? 'پخش تصادفی غیرفعال شد' : 'Shuffle disabled', 'info');
     }
     savePlaybackState();
+    dispatchPlaybackModes();
 }
 
 function applyPlaybackModesFromSettings(settings = {}, options = { repeat: true, shuffle: true }) {
@@ -1199,6 +1220,7 @@ function applyPlaybackModesFromSettings(settings = {}, options = { repeat: true,
     }
     document.getElementById('shuffleBtnK')?.classList.toggle('active', shuffleMode);
     document.getElementById('fsShuffleBtn')?.classList.toggle('active', shuffleMode);
+    dispatchPlaybackModes();
 }
 
 window.applyPlaybackModesFromSettings = applyPlaybackModesFromSettings;
@@ -1986,7 +2008,8 @@ async function prepareQueuedAudioTransition(candidate) {
         }, 8000);
         element.addEventListener('canplay', onReady, { once: true });
         element.addEventListener('error', onError, { once: true });
-        element.src = `http://127.0.0.1:${apiPort}/api/tracks/${candidate.track.id}/stream`;
+        const sourceUrl = `http://127.0.0.1:${apiPort}/api/tracks/${candidate.track.id}/stream`;
+        element.src = window.koraiAndroidMediaUrl ? window.koraiAndroidMediaUrl(sourceUrl) : sourceUrl;
         element.load();
     });
     transition.ready.catch(error => {
@@ -2135,6 +2158,7 @@ async function completeQueuedAudioTransitionPromotion(transition) {
     if (!outgoing.paused) outgoing.pause();
     audioElement = transition.audio;
     window.audioElement = audioElement;
+    window.dispatchEvent(new Event('korai:audio-element-changed'));
     applyTempoToElement(audioElement);
     window.audioSource = transition.graph.source;
     window.eqFilters = transition.graph.filters;
@@ -2212,6 +2236,7 @@ function initAudio() {
     audioElement.volume = volume;
     applyTempoToElement(audioElement);
     window.audioElement = audioElement;
+    window.dispatchEvent(new Event('korai:audio-element-changed'));
     
     // Set up Web Audio graph once (EQ, analyser, etc.)
     // Attach listeners and set up audio graph
@@ -2408,6 +2433,7 @@ function setupAudioNodes() {
                 const oldElement = audioElement;
                 audioElement = sourceResult.element;
                 window.audioElement = audioElement;
+                window.dispatchEvent(new Event('korai:audio-element-changed'));
                 audioElement._koraiReplaced = true;
                 applyTempoToElement(audioElement);
                 attachAudioElementListeners(audioElement);
@@ -3151,7 +3177,12 @@ async function applyBatchTagChanges() {
         await loadTracks();
         if (currentActiveSection === 'library') renderLibrary();
         updatePlayerUI();
-        showNotification(t('bulkTagSaved').replace('{count}', result.updatedCount), 'success');
+        showNotification(
+            window.KORAI_PLATFORM === 'android'
+                ? (currentLanguage === 'fa' ? `${result.updatedCount} آهنگ در کتابخانه KORAI به‌روزرسانی شد؛ فایل‌های اصلی تغییر نکردند.` : `${result.updatedCount} tracks updated in KORAI. Original audio files were not changed.`)
+                : t('bulkTagSaved').replace('{count}', result.updatedCount),
+            'success'
+        );
     } catch (error) {
         console.error('Batch tag update failed:', error);
         showNotification(error.message || (currentLanguage === 'fa' ? 'ویرایش گروهی برچسب‌ها ناموفق بود' : 'Batch tag update failed.'), 'error');
@@ -3257,7 +3288,12 @@ async function saveTagChanges() {
         const trackInList = tracks.find(t => t.id === currentTrack.id);
         if (trackInList) Object.assign(trackInList, updatedData);
         
-        showNotification(t('notificationMetadataSaved'), 'success');
+        showNotification(
+            window.KORAI_PLATFORM === 'android'
+                ? (currentLanguage === 'fa' ? 'فراداده در کتابخانه KORAI ذخیره شد؛ تگ‌های فایل اصلی تغییر نکردند.' : 'Metadata saved to KORAI. The original audio file tags were not changed.')
+                : t('notificationMetadataSaved'),
+            'success'
+        );
         closeTagEditor();
         updatePlayerUI();
         if (currentActiveSection === 'library') renderLibrary();
@@ -3433,6 +3469,16 @@ async function waitForAPI() {
             console.warn('KORAI API connection attempt failed:', e.message || e);
         }
         await new Promise(resolve => setTimeout(resolve, 200));
+    }
+
+    // Android exposes one ephemeral loopback port through its native bridge.
+    // Never scan arbitrary local ports on mobile: another app's service must not
+    // be mistaken for KORAI's library API.
+    if (window.KORAI_PLATFORM === 'android') {
+        apiPort = null;
+        window.apiPort = null;
+        console.error('KORAI Android local API could not be reached through the native bridge.');
+        return false;
     }
 
     // Do not mistake another local web server's HTML page for KORAI's API.
@@ -3736,6 +3782,7 @@ async function loadPlaylists() {
         playlists = nextPlaylists;
         renderPlaylistsSidebar();
         if (currentActiveSection === 'playlist') renderPlaylistView();
+        if (currentActiveSection === 'playlists') renderPlaylistsHome();
     } catch (err) {
         console.error('Failed to load playlists', err);
     }
@@ -3827,6 +3874,35 @@ function renderPlaylistsSidebar() {
                 </div>`;
     });
     container.innerHTML = html;
+}
+
+function renderPlaylistsHome() {
+    const mainSection = document.getElementById('dynamicSectionContainer');
+    if (!mainSection) return;
+
+    const isFa = currentLanguage === 'fa';
+    const title = isFa ? 'پلی‌لیست‌های من' : 'Your playlists';
+    const subtitle = isFa ? 'موسیقی‌هایت را به مجموعه‌های دلخواهت مرتب کن.' : 'Organize your music into collections that feel right to you.';
+    const createLabel = isFa ? 'ساخت پلی‌لیست' : 'Create playlist';
+    const emptyTitle = isFa ? 'هنوز پلی‌لیستی نساخته‌ای' : 'No playlists yet';
+    const emptyText = isFa ? 'برای دسته‌بندی آهنگ‌هایت اولین پلی‌لیست را بساز.' : 'Create your first playlist to start organizing your music.';
+
+    const cards = (playlists || []).filter(Boolean).map(playlist => {
+        const count = Array.isArray(playlist.tracks) ? playlist.tracks.length : 0;
+        const icon = playlist.smartCriteria ? 'fa-wand-magic-sparkles' : 'fa-music';
+        const countLabel = isFa ? `${count} آهنگ` : `${count} ${count === 1 ? 'track' : 'tracks'}`;
+        return `<button type="button" class="android-playlist-card" onclick="openPlaylist(${Number(playlist.id)})" aria-label="${escapeHtml(playlist.name || '')}">
+            <span class="android-playlist-card-icon"><i class="fa-solid ${icon}"></i></span>
+            <span class="android-playlist-card-copy"><strong>${escapeHtml(playlist.name || (isFa ? 'بدون نام' : 'Untitled playlist'))}</strong><small>${countLabel}${playlist.smartCriteria ? ` · ${isFa ? 'هوشمند' : 'Smart'}` : ''}</small></span>
+            <i class="fa-solid fa-chevron-${isFa ? 'left' : 'right'} android-playlist-card-arrow"></i>
+        </button>`;
+    }).join('');
+
+    mainSection.innerHTML = `<section class="android-playlists-page">
+        <header class="android-playlists-header"><div><span class="android-playlists-eyebrow">KORAI COLLECTIONS</span><h2>${title}</h2><p>${subtitle}</p></div>
+        <button type="button" class="android-create-playlist-button" onclick="promptCreatePlaylist()"><i class="fa-solid fa-plus"></i><span>${createLabel}</span></button></header>
+        ${cards ? `<div class="android-playlists-list">${cards}</div>` : `<div class="android-playlists-empty"><i class="fa-solid fa-compact-disc"></i><h3>${emptyTitle}</h3><p>${emptyText}</p><button type="button" class="android-create-playlist-button" onclick="promptCreatePlaylist()"><i class="fa-solid fa-plus"></i><span>${createLabel}</span></button></div>`}
+    </section>`;
 }
 
 function promptCreatePlaylist() {
@@ -4109,6 +4185,8 @@ function openPlaylist(id) {
     selectedTagTrackIds.clear();
     currentActiveSection = 'playlist';
     currentActivePlaylistId = id;
+    document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => item.classList.remove('active'));
+    document.getElementById('navPlaylists')?.classList.add('active');
     renderPlaylistsSidebar();
     renderPlaylistView();
 }
@@ -4444,7 +4522,8 @@ async function playTrack(trackId, sourceType = 'library', sourceId = null, sourc
             }
             await waitForAudioEngineReady();
             if (!playbackRequestGate.isCurrent(requestId)) return;
-            const streamUrl = `http://127.0.0.1:${apiPort}/api/tracks/${trackId}/stream`;
+            const rawStreamUrl = `http://127.0.0.1:${apiPort}/api/tracks/${trackId}/stream`;
+            const streamUrl = window.koraiAndroidMediaUrl ? window.koraiAndroidMediaUrl(rawStreamUrl) : rawStreamUrl;
             if (audioElement._koraiSourceNode) {
                 try {
                     audioElement._koraiSourceNode.disconnect();
@@ -4612,7 +4691,8 @@ function togglePlay() {
                 }
                 if (!audioElement.src || audioElement.src === '') {
                     if (currentTrackId) {
-                        const streamUrl = `http://127.0.0.1:${apiPort}/api/tracks/${currentTrackId}/stream`;
+                        const rawStreamUrl = `http://127.0.0.1:${apiPort}/api/tracks/${currentTrackId}/stream`;
+                        const streamUrl = window.koraiAndroidMediaUrl ? window.koraiAndroidMediaUrl(rawStreamUrl) : rawStreamUrl;
                         audioElement.src = streamUrl;
                         audioElement.load();
                         await new Promise((resolve) => {
@@ -5732,12 +5812,14 @@ window.switchSection = function(sectionName) {
         if (sectionName !== 'library') window.KoraiPlayerReact?.releaseSection();
         if (sectionName !== 'intelligence') window.stopIntelligenceSpectrum?.();
         if (sectionName !== 'library') selectedTagTrackIds.clear();
+        document.body.classList.toggle('android-home-active', sectionName === 'home');
         currentActiveSection = sectionName;
         currentActivePlaylistId = null;
         document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-playlist-item').forEach(item => item.classList.remove('active'));
-        const navHome = document.getElementById('navHome'); const navLibrary = document.getElementById('navLibrary'); const navArtists = document.getElementById('navArtists'); const navFavorites = document.getElementById('navFavorites'); const navStats = document.getElementById('navStats');
+        const navHome = document.getElementById('navHome'); const navLibrary = document.getElementById('navLibrary'); const navPlaylists = document.getElementById('navPlaylists'); const navArtists = document.getElementById('navArtists'); const navFavorites = document.getElementById('navFavorites'); const navStats = document.getElementById('navStats');
         if (sectionName === 'home' && navHome) navHome.classList.add('active');
         if (sectionName === 'library' && navLibrary) navLibrary.classList.add('active');
+        if (sectionName === 'playlists' && navPlaylists) navPlaylists.classList.add('active');
         const navDuplicates = document.getElementById('navDuplicates');
         if (sectionName === 'duplicates' && navDuplicates) navDuplicates.classList.add('active');
         if (sectionName === 'artists' && navArtists) navArtists.classList.add('active');
@@ -5746,8 +5828,13 @@ window.switchSection = function(sectionName) {
         if (sectionName === 'stats' && navStats) navStats.classList.add('active');
         const navIntelligence = document.getElementById('navIntelligence');
         if (sectionName === 'intelligence' && navIntelligence) navIntelligence.classList.add('active');
-        if (sectionName === 'home') window.renderHome?.();
+        if (sectionName === 'home') {
+            window.renderHome?.();
+            const content = document.getElementById('mainContentScroll');
+            if (content) content.scrollTop = 0;
+        }
         if (sectionName === 'library') renderLibrary();
+        if (sectionName === 'playlists') renderPlaylistsHome();
         if (sectionName === 'duplicates') renderDuplicatePage();
         if (sectionName === 'artists') renderArtists();
         if (sectionName === 'favorites') renderFavorites();
@@ -5779,6 +5866,23 @@ window.switchSection = function(sectionName) {
         doSwitch();
         setTimeout(() => applySectionAnimations(sectionName), 30);
     }
+};
+
+window.KoraiAndroidBack = function() {
+    if (isQueueOpen) {
+        toggleQueue();
+        return true;
+    }
+    if (window.KoraiAndroidFullPlayerBack?.() === true) return true;
+    if (isFullscreenPlayerOpen) {
+        toggleFullscreen();
+        return true;
+    }
+    if (currentActiveSection !== 'home') {
+        window.switchSection('home');
+        return true;
+    }
+    return false;
 };
 
 // Helper: apply entrance animations and stagger to section content
@@ -6116,11 +6220,18 @@ function setupEventListeners() {
     const aiRecommendBtn = document.getElementById('aiRecommendBtn');
     if (aiRecommendBtn) aiRecommendBtn.addEventListener('click', handleAiRecommendationsEnhanced);
     
-    const uploadArea = document.getElementById('uploadArea');
-    if (uploadArea) uploadArea.addEventListener('click', handleImport);
-    
-    const uploadFolderArea = document.getElementById('uploadFolderArea');
-    if (uploadFolderArea) uploadFolderArea.addEventListener('click', handleFolderImport);
+    const bindTouchAction = (element, action) => {
+        if (!element) return;
+        element.addEventListener('click', action);
+        element.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                action();
+            }
+        });
+    };
+    bindTouchAction(document.getElementById('uploadArea'), handleImport);
+    bindTouchAction(document.getElementById('uploadFolderArea'), handleFolderImport);
     
     const miniplayerToggleBtn = document.getElementById('miniplayerToggleBtn');
     if (miniplayerToggleBtn) miniplayerToggleBtn.addEventListener('click', toggleMiniPlayer);
@@ -6894,6 +7005,17 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (importCueBtn) importCueBtn.addEventListener('click', importCueSheet);
 
         console.debug('KORAI Player initialized');
+        window.__koraiAppInitialized = true;
+        if (window.__koraiLibraryRefreshPending) {
+            window.__koraiLibraryRefreshPending = false;
+            Promise.all([loadTracks({ fresh: true }), loadPlaylists()]).catch(error =>
+                console.warn('[KORAI Android] Deferred shared-file refresh failed:', error)
+            );
+        }
+        if (window.__koraiAndroidResumePending) {
+            window.__koraiAndroidResumePending = false;
+            window.dispatchEvent(new Event('korai-android-resume'));
+        }
     } catch (err) { console.error('Init error:', err); showNotification(t('notificationInitializationFailed'), 'error'); }
 });
 
@@ -6917,3 +7039,261 @@ setInterval(() => {
         }).catch(err => console.warn('[App] Update check failed:', err));
     }
 }, 60 * 60 * 1000);
+
+// =============================================================================
+// ANDROID BACKGROUND PLAYBACK HANDOFF
+// =============================================================================
+// Keep the Web Audio/DSP graph in the foreground. Android Media3 owns playback
+// while the Activity is backgrounded; on return, the native snapshot is the
+// source of truth (including after Activity/WebView recreation).
+if (window.KORAI_PLATFORM === 'android' && window.KoraiAndroid) {
+    let backgroundHandoffInProgress = false;
+    let foregroundRestoreInProgress = false;
+
+    const readNativePlaybackSnapshot = () => {
+        try {
+            const raw = window.KoraiAndroid.getBackgroundPlaybackSnapshot();
+            return raw ? JSON.parse(raw) : null;
+        } catch (error) {
+            console.warn('[KORAI Android] Could not read native playback state:', error);
+            return null;
+        }
+    };
+
+    window.KoraiMobilePlayback = {
+        onBackground() {
+            if (backgroundHandoffInProgress || window.__koraiNativePlaybackActive ||
+                !isPlaying || !audioElement || !currentTrack || !apiPort) return;
+
+            // If Media3 already owns the session (e.g. this Activity was recreated),
+            // do not start a second native queue. Just keep the WebView decoder idle.
+            const existingSnapshot = readNativePlaybackSnapshot();
+            if (existingSnapshot?.active) {
+                audioElement.pause();
+                window.__koraiNativePlaybackActive = true;
+                return;
+            }
+
+            const sourceQueue = (Array.isArray(queue) && queue.length ? queue : [currentTrack])
+                .filter(item => item && item.id != null);
+            if (!sourceQueue.length) return;
+
+            let activeIndex = sourceQueue.findIndex(item => String(item.id) === String(currentTrackId));
+            if (activeIndex < 0) {
+                const insertionIndex = Number.isInteger(queueIndex) && queueIndex >= 0
+                    ? Math.min(queueIndex, sourceQueue.length)
+                    : 0;
+                sourceQueue.splice(insertionIndex, 0, currentTrack);
+                activeIndex = insertionIndex;
+            }
+
+            const nativeQueue = sourceQueue.map(item => ({
+                id: String(item.id),
+                title: item.title || 'Unknown track',
+                artist: item.artist || 'Unknown Artist',
+                album: item.album || 'KORAI Library',
+                url: window.koraiAndroidMediaUrl
+                    ? window.koraiAndroidMediaUrl(`http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(item.id)}/stream`)
+                    : `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(item.id)}/stream`,
+                artwork: item.hasCover
+                    ? (window.koraiAndroidMediaUrl
+                        ? window.koraiAndroidMediaUrl(`http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(item.id)}/cover`)
+                        : `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(item.id)}/cover`)
+                    : ''
+            }));
+
+            const handoffPosition = Number.isFinite(audioElement.currentTime)
+                ? Math.max(0, audioElement.currentTime)
+                : 0;
+            const payload = {
+                queue: nativeQueue,
+                queueIndex: activeIndex,
+                position: handoffPosition,
+                isPlaying: true,
+                shuffle: Boolean(shuffleMode),
+                playbackSpeed: Number(audioElement.playbackRate) || 1,
+                volume: Math.max(0, Math.min(1, Number(audioElement.volume) || 0)),
+                repeatMode: repeatOneMode ? 'one' : repeatMode ? 'all' : 'off'
+            };
+
+            backgroundHandoffInProgress = true;
+            try {
+                const accepted = window.KoraiAndroid.promotePlayback(JSON.stringify(payload));
+                if (!accepted) return;
+
+                // Keep enough state to restore Web Audio if the system rejects the
+                // service asynchronously after startForegroundService was accepted.
+                window.__koraiAndroidHandoffState = {
+                    trackId: String(currentTrackId),
+                    position: handoffPosition,
+                    wasPlaying: true
+                };
+                audioElement.pause();
+                window.__koraiNativePlaybackActive = true;
+            } catch (error) {
+                console.warn('[KORAI Android] Background handoff failed; WebView playback remains active.', error);
+            } finally {
+                backgroundHandoffInProgress = false;
+            }
+        },
+
+        async onForeground() {
+            if (foregroundRestoreInProgress) return;
+            foregroundRestoreInProgress = true;
+            let restored = false;
+
+            try {
+                let snapshot = readNativePlaybackSnapshot();
+                // The Android bridge reports start-service acceptance before the
+                // service finishes onCreate/onStartCommand. Give Media3 a short
+                // bounded window to publish its first snapshot before falling back.
+                if (!snapshot?.active && window.__koraiAndroidHandoffState) {
+                    for (let attempt = 0; attempt < 5 && !snapshot?.active; attempt += 1) {
+                        await new Promise(resolve => setTimeout(resolve, 120));
+                        snapshot = readNativePlaybackSnapshot();
+                    }
+                }
+                if (snapshot?.active) {
+                    // The WebView may have been recreated while Media3 kept playing.
+                    // The renderer's first library request can still be in flight, so
+                    // refresh once before deciding the active native track is missing.
+                    if (!Array.isArray(tracks) || !tracks.length) {
+                        try { await loadTracks({ fresh: true }); } catch (_) { }
+                    }
+                    // This also covers a process/Activity/WebView restart where the
+                    // old JavaScript flag no longer exists but Media3 is still alive.
+                    window.__koraiNativePlaybackActive = true;
+                    const nativeTrackId = String(snapshot.trackId ?? '');
+                    const queueIds = Array.isArray(snapshot.queueIds) ? snapshot.queueIds.map(String) : [];
+                    if (queueIds.length) {
+                        const nativeQueue = queueIds
+                            .map(id => tracks.find(item => String(item.id) === id))
+                            .filter(Boolean);
+                        if (nativeQueue.length) {
+                            queue = nativeQueue;
+                            lastPlaySource = { type: 'queue', sourceId: null, sourceTracks: [...nativeQueue] };
+                            const currentQueueIndex = queue.findIndex(item => String(item.id) === nativeTrackId);
+                            queueIndex = currentQueueIndex >= 0
+                                ? currentQueueIndex
+                                : Math.min(Math.max(0, Number(snapshot.queueIndex) || 0), queue.length - 1);
+                            renderQueue();
+                        }
+                    }
+                    let nativeTrack = tracks.find(item => String(item.id) === nativeTrackId) ||
+                        (String(currentTrackId) === nativeTrackId ? currentTrack : null);
+                    if (!nativeTrack) {
+                        try {
+                            await loadTracks({ fresh: true });
+                            nativeTrack = tracks.find(item => String(item.id) === nativeTrackId) || null;
+                        } catch (_) { }
+                    }
+
+                    // Never stop a working native session merely because the renderer
+                    // has not loaded its library yet or the track is temporarily absent.
+                    if (!nativeTrack || !audioElement) return;
+
+                    if (String(currentTrackId) !== nativeTrackId || !audioElement.src) {
+                        await playTrack(nativeTrack.id, 'queue', null, queue, {
+                            preserveQueue: true,
+                            autoplay: false
+                        });
+                        if (String(currentTrackId) !== nativeTrackId || !audioElement.src) return;
+                    }
+
+                    audioElement.pause();
+                    const targetPosition = Math.max(0, Number(snapshot.position) || 0) / 1000;
+                    if (Number.isFinite(audioElement.duration) && audioElement.duration > 0) {
+                        audioElement.currentTime = Math.min(targetPosition, audioElement.duration);
+                    } else {
+                        audioElement.currentTime = targetPosition;
+                    }
+
+                    if (snapshot.isPlaying) {
+                        if (window.audioCtx?.state === 'suspended') {
+                            try { await window.audioCtx.resume(); } catch (_) { }
+                        }
+                        if (!audioElement._koraiSourceNode) setupAudioNodes();
+                        await waitForAudioEngineReady();
+                        await audioElement.play();
+                        setPlayState(true);
+                    } else {
+                        setPlayState(false);
+                    }
+
+                    const restoredQueueIndex = queue.findIndex(item => String(item.id) === nativeTrackId);
+                    if (restoredQueueIndex >= 0) queueIndex = restoredQueueIndex;
+                    updatePlayerUI();
+                    renderQueue();
+                    syncWithWindowsMediaSystem();
+                    savePlaybackState();
+                    restored = true;
+                } else {
+                    // The handoff can be accepted synchronously but rejected later by
+                    // Android. Resume the still-loaded Web Audio element in that case.
+                    const handoff = window.__koraiAndroidHandoffState;
+                    if (handoff && audioElement && String(currentTrackId) === handoff.trackId) {
+                        audioElement.pause();
+                        if (Number.isFinite(handoff.position) && handoff.position >= 0) {
+                            audioElement.currentTime = handoff.position;
+                        }
+                        if (handoff.wasPlaying) {
+                            if (window.audioCtx?.state === 'suspended') {
+                                try { await window.audioCtx.resume(); } catch (_) { }
+                            }
+                            if (!audioElement._koraiSourceNode) setupAudioNodes();
+                            await waitForAudioEngineReady();
+                            await audioElement.play();
+                            setPlayState(true);
+                        } else {
+                            setPlayState(false);
+                        }
+                        updatePlayerUI();
+                        savePlaybackState();
+                        restored = true;
+                    }
+                }
+
+                if (restored) {
+                    try { window.KoraiAndroid.stopBackgroundPlayback(); } catch (error) {
+                        console.debug('[KORAI Android] Native service stop request failed:', error);
+                    }
+                    window.__koraiNativePlaybackActive = false;
+                    window.__koraiAndroidHandoffState = null;
+                }
+            } catch (error) {
+                // Leave Media3 alive if restoration fails. Stopping it here could
+                // silence the only working decoder and lose the user's session.
+                console.warn('[KORAI Android] Could not restore foreground playback:', error);
+            } finally {
+                foregroundRestoreInProgress = false;
+            }
+        }
+    };
+
+    window.addEventListener('korai-android-resume', () => {
+        if (!window.__koraiAppInitialized) {
+            window.__koraiAndroidResumePending = true;
+            return;
+        }
+        window.__koraiAndroidResumePending = false;
+        window.KoraiMobilePlayback?.onForeground?.();
+    });
+
+    window.addEventListener('korai-library-updated', () => {
+        const refreshLibrary = async () => {
+            try {
+                await loadTracks({ fresh: true });
+                await loadPlaylists();
+                updatePlayerUI();
+                renderQueue();
+            } catch (error) {
+                console.warn('[KORAI Android] Could not refresh the library after a shared audio file:', error);
+            }
+        };
+        if (!window.__koraiAppInitialized) {
+            window.__koraiLibraryRefreshPending = true;
+            return;
+        }
+        refreshLibrary();
+    });
+}

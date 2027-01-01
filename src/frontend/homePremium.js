@@ -5,6 +5,8 @@ function renderHomePremium() {
         currentTrack: window.currentTrack || null,
         currentTrackId: window.currentTrackId ?? null,
         isPlaying: Boolean(window.isPlaying),
+        playbackModes: window.getPlaybackModes?.() || { shuffle: false, repeat: 'off' },
+        volume: Number(window.audioElement?.volume ?? 0.7),
         apiPort: window.apiPort || 3000,
         language: document.documentElement.lang || 'en',
         welcomeMessage: typeof getDynamicWelcomeMessage === 'function' ? getDynamicWelcomeMessage() : 'Welcome',

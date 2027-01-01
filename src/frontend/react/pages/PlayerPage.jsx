@@ -329,6 +329,20 @@ export function PlayerPage() {
                     "\n                ",
                     React.createElement(
                         "div",
+                        {"className": "nav-item", "id": "navPlaylists", "onClick": (event) => { window.switchSection('playlists') }},
+                        "\n                    ",
+                        React.createElement("i", {"className": "fa-solid fa-list-ul"}),
+                        "\n                    ",
+                        React.createElement(
+                            "span",
+                            {"id": "navPlaylistsText", "data-translate": "navPlaylistsText"},
+                            "Playlists"
+                        ),
+                        "\n                "
+                    ),
+                    "\n                ",
+                    React.createElement(
+                        "div",
                         {"className": "nav-item", "id": "navDuplicates", "onClick": (event) => { window.switchSection('duplicates') }},
                         "\n                    ",
                         React.createElement("i", {"className": "fa-solid fa-clone"}),
@@ -629,7 +643,7 @@ export function PlayerPage() {
                     "\n                ",
                     React.createElement(
                         "div",
-                        {"className": "upload-music-trigger", "id": "uploadArea"},
+                        {"className": "upload-music-trigger", "id": "uploadArea", "role": "button", "tabIndex": 0, "title": "Import audio files", "aria-label": "Import audio files"},
                         "\n                    ",
                         React.createElement(
                             "div",
@@ -659,7 +673,7 @@ export function PlayerPage() {
                     "\n                ",
                     React.createElement(
                         "div",
-                        {"className": "upload-music-trigger upload-gap", "id": "uploadFolderArea"},
+                        {"className": "upload-music-trigger upload-gap", "id": "uploadFolderArea", "role": "button", "tabIndex": 0, "title": "Import an audio folder", "aria-label": "Import an audio folder"},
                         "\n                    ",
                         React.createElement(
                             "div",
@@ -794,6 +808,12 @@ export function PlayerPage() {
                             ),
                             "\n                    "
                         ),
+                        React.createElement(
+                            "button",
+                            {"className": "utility-trigger-btn android-header-settings", "data-translate-title": "navSettingsText", "data-translate-aria": "navSettingsText", "title": "Settings", "aria-label": "Settings", "onClick": () => { window.location.href = 'settings.html'; }},
+                            React.createElement("i", {"className": "fa-solid fa-gear"})
+                        ),
+                        "\n                    ",
                         "\n                    ",
                         React.createElement(
                             "button",

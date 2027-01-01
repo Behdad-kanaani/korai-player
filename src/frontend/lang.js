@@ -15,6 +15,7 @@ const translations = {
         // ===== Navigation & Sidebar =====
         navHomeText: "Home",
         navLibText: "My Library",
+        navPlaylistsText: "Playlists",
         navDuplicates: "Duplicate finder",
         navArtistsText: "Artists",
         navAlbumsText: "Albums",
@@ -862,6 +863,7 @@ const translations = {
         // ===== Navigation & Sidebar =====
         navHomeText: "صفحه اصلی",
         navLibText: "کتابخانه من",
+        navPlaylistsText: "پلی‌لیست‌ها",
         navDuplicates: "پیداکردن تکراری‌ها",
         navArtistsText: "آرتیست‌ها",
         navAlbumsText: "آلبوم‌ها",

@@ -25,3 +25,19 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# IDE project state and local caches
+.idea/
+**/.idea/
+android/.kotlin/
+
+# Android/Gradle generated files
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/www/
+local.properties
+
+# Android release credentials must never be committed
+*.jks
+*.keystore

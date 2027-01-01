@@ -349,7 +349,9 @@ export default function ExplorerInteractions() {
                 title: item.title,
                 subtitle: item.artist,
                 thumbnail: item.coverUrl ? `${apiBase}${item.coverUrl}` : null,
-                url: `${apiBase}/api/tracks/${encodeURIComponent(item.id)}/stream`,
+                url: window.koraiAndroidMediaUrl
+                    ? window.koraiAndroidMediaUrl(`${apiBase}/api/tracks/${encodeURIComponent(item.id)}/stream`)
+                    : `${apiBase}/api/tracks/${encodeURIComponent(item.id)}/stream`,
                 type: 'local',
                 duration: item.duration
             })) : []);

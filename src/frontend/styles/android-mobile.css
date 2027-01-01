@@ -1,0 +1,1820 @@
+/* KORAI Android form factor: touch-first navigation and safe-area layout. */
+html[data-korai-platform="android"],
+html[data-korai-platform="android"] body {
+    min-width: 320px;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+body.platform-android {
+    padding: 0 !important;
+    background: #0b0d0f !important;
+    user-select: none;
+    -webkit-user-select: none;
+}
+body.platform-android::before,
+body.platform-android .glass-bg-blobs-container {
+    display: none !important;
+    background: none !important;
+}
+body.platform-android .korai-app-container,
+body.platform-android .spotify-main-panel,
+body.platform-android .scrollable-content {
+    background: #0b0d0f !important;
+    background-image: none !important;
+}
+
+body.platform-android input,
+body.platform-android textarea,
+body.platform-android select,
+body.platform-android [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+body.platform-android .custom-title-bar,
+body.platform-android .title-bar-controls,
+body.platform-android .github-star-btn,
+body.platform-android .search-shortcut,
+body.platform-android .window-controls,
+body.platform-android #navDuplicates,
+body.platform-android #navExplorer,
+body.platform-android #navStats,
+body.platform-android #navIntelligence,
+body.platform-android #navPlugins,
+body.platform-android .sidebar-footer-controls,
+body.platform-android .ai-recommendation-panel {
+    display: none !important;
+}
+
+body.platform-android .korai-app-container {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 0 0 !important;
+    overflow: hidden !important;
+}
+
+body.platform-android .spotify-sidebar {
+    position: relative !important;
+    z-index: 1200 !important;
+    display: flex !important;
+    flex: 0 0 66px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 66px !important;
+    max-height: 66px !important;
+    padding: 5px 5px 4px !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255,255,255,.075) !important;
+    border-radius: 0 !important;
+    background: rgba(12,14,17,.98) !important;
+    overflow: hidden !important;
+    box-shadow: 0 -8px 26px rgba(0,0,0,.24) !important;
+}
+
+body.platform-android .spotify-sidebar .app-logo { display: none !important; }
+body.platform-android .spotify-sidebar .sidebar-nav {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: space-around !important;
+    width: 100% !important;
+    height: 100% !important;
+    gap: 2px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+}
+body.platform-android .spotify-sidebar .sidebar-nav::-webkit-scrollbar { display: none; }
+body.platform-android .sidebar-nav .nav-item {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    height: 100% !important;
+    padding: 5px 2px !important;
+    margin: 0 !important;
+    gap: 4px !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #858b92 !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    transform: none !important;
+}
+body.platform-android .sidebar-nav .nav-item i {
+    width: auto !important;
+    margin: 0 !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+}
+body.platform-android .sidebar-nav .nav-item span {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+}
+body.platform-android .sidebar-nav .nav-item.active {
+    color: var(--accent-cyan) !important;
+    background: rgba(var(--accent-cyan-rgb), .09) !important;
+}
+body.platform-android .sidebar-nav .nav-item.active i { color: var(--accent-cyan) !important; }
+
+body.platform-android .spotify-main-panel {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+body.platform-android .main-header-bar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 50 !important;
+    min-height: 58px !important;
+    padding: 9px 14px !important;
+    background: rgba(9,11,14,.96) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+body.platform-android .search-wrapper {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+}
+body.platform-android .search-wrapper input { font-size: 14px !important; }
+
+body.platform-android .premium-playback-bar {
+    position: fixed !important;
+    z-index: 1100 !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 70px !important;
+    width: auto !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    padding: 7px 10px !important;
+    margin: 0 !important;
+    border-radius: 15px !important;
+    grid-template-columns: minmax(0,1fr) auto !important;
+    gap: 8px !important;
+    background: rgba(19,22,25,.97) !important;
+    border: 1px solid rgba(255,255,255,.10) !important;
+    box-shadow: 0 8px 28px rgba(0,0,0,.38) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+body.platform-android .player-zone-actions,
+body.platform-android .player-volume-cluster,
+body.platform-android .volume-widget,
+body.platform-android .playback-timeline-wrapper,
+body.platform-android .player-center-topline,
+body.platform-android .player-control-label {
+    display: none !important;
+}
+body.platform-android .player-zone-now {
+    min-width: 0 !important;
+    grid-template-columns: 48px minmax(0,1fr) !important;
+    gap: 9px !important;
+    padding: 0 !important;
+}
+body.platform-android .player-zone-now .song-cover-frame,
+body.platform-android .player-zone-now .player-cover-art {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    border-radius: 9px !important;
+}
+body.platform-android .player-zone-now h4,
+body.platform-android .player-zone-now .track-title {
+    max-width: 100% !important;
+    font-size: 12px !important;
+}
+body.platform-android .player-zone-now p,
+body.platform-android .player-zone-now .track-artist {
+    max-width: 100% !important;
+    font-size: 10px !important;
+}
+body.platform-android .player-zone-center {
+    width: auto !important;
+    min-width: 88px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    grid-template-rows: 1fr !important;
+}
+body.platform-android .player-center-controls { gap: 6px !important; }
+body.platform-android .premium-playback-bar button {
+    min-width: 40px !important;
+    min-height: 40px !important;
+}
+body.platform-android .premium-playback-bar .playback-play-main {
+    width: 42px !important;
+    height: 42px !important;
+}
+
+body.platform-android .spotify-main-panel > *:last-child { margin-bottom: 0 !important; }
+body.platform-android .home-container-next,
+body.platform-android .page-content,
+body.platform-android .section-content,
+body.platform-android .library-container,
+body.platform-android .library-page-content {
+    max-width: 100% !important;
+}
+body.platform-android .spotify-main-panel .home-container-next,
+body.platform-android .spotify-main-panel .page-content {
+    padding: 14px 14px 164px !important;
+}
+body.platform-android .library-tracks-table { min-width: 680px; }
+body.platform-android .library-table-wrapper { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+body.platform-android button,
+body.platform-android .nav-item,
+body.platform-android [role="button"] {
+    touch-action: manipulation;
+}
+body.platform-android button { -webkit-tap-highlight-color: transparent; }
+body.platform-android .custom-modal-card,
+body.platform-android .modal-content {
+    width: min(94vw, 560px) !important;
+    max-width: 94vw !important;
+    max-height: 86dvh !important;
+    overflow-y: auto !important;
+}
+body.platform-android input,
+body.platform-android select,
+body.platform-android textarea { font-size: 16px; }
+
+@media (max-width: 380px) {
+    body.platform-android .sidebar-nav .nav-item { min-width: 42px !important; }
+    body.platform-android .sidebar-nav .nav-item span { font-size: 8px !important; }
+    body.platform-android .premium-playback-bar { left: 5px !important; right: 5px !important; }
+}
+
+@media (min-width: 700px) and (orientation: landscape) {
+    body.platform-android .spotify-sidebar {
+        position: relative !important;
+        flex: 0 0 76px !important;
+        width: 76px !important;
+        height: auto !important;
+        max-height: none !important;
+        flex-direction: column !important;
+        border-top: 0 !important;
+        border-right: 1px solid rgba(255,255,255,.06) !important;
+    }
+    body.platform-android .spotify-sidebar .sidebar-nav { flex-direction: column !important; }
+    body.platform-android .sidebar-nav .nav-item { flex: 0 0 58px !important; }
+    body.platform-android .spotify-main-panel { height: 100% !important; }
+    body.platform-android .premium-playback-bar { bottom: 12px !important; left: 90px !important; }
+}
+
+
+/* Android-specific layout corrections for the actual PlayerPage DOM. */
+body.platform-android .spotify-sidebar .nav-divider,
+body.platform-android .spotify-sidebar .sidebar-tools-nav,
+body.platform-android .spotify-sidebar .ai-recommendation-panel,
+body.platform-android .spotify-sidebar .playlists-sidebar-section {
+    display: none !important;
+}
+
+body.platform-android .spotify-main-panel {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+body.platform-android .scrollable-content {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 !important;
+}
+body.platform-android .main-header-bar {
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+}
+body.platform-android .profile-header-widget {
+    gap: 5px !important;
+}
+body.platform-android .profile-header-widget .quick-counter,
+body.platform-android .profile-header-widget #miniplayerToggleBtn,
+body.platform-android .search-shortcut {
+    display: none !important;
+}
+body.platform-android .profile-header-widget .utility-trigger-btn,
+body.platform-android .profile-header-widget .lang-switch-btn {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+}
+body.platform-android .profile-header-widget .lang-switch-btn span { display: none !important; }
+body.platform-android .search-wrapper { flex: 1 1 auto !important; width: auto !important; }
+
+/* The desktop sidebar import tools become compact floating actions. */
+
+/* These actions require desktop filesystem paths or backend endpoints that are
+   deliberately not emulated by the Android SAF edition. */
+body.platform-android #exportLibraryBtn,
+body.platform-android #importCueBtn,
+body.platform-android #importPlaylistBtn,
+body.platform-android .plugin-upload-control {
+    display: none !important;
+}
+
+body.platform-android .sidebar-footer-controls {
+    position: fixed !important;
+    z-index: 1090 !important;
+    right: 12px !important;
+    bottom: 153px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 9px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+body.rtl.platform-android .sidebar-footer-controls { right: auto !important; left: 12px !important; }
+body.platform-android .sidebar-footer-controls .upload-music-trigger {
+    display: grid !important;
+    place-items: center !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 1px solid rgba(255,255,255,.13) !important;
+    border-radius: 16px !important;
+    color: #06120b !important;
+    background: var(--accent-cyan, #20d997) !important;
+    box-shadow: 0 8px 26px rgba(0,0,0,.35) !important;
+    cursor: pointer !important;
+}
+body.platform-android .sidebar-footer-controls #uploadFolderArea {
+    background: #202a30 !important;
+    color: #e7f0f3 !important;
+}
+body.platform-android .sidebar-footer-controls .upload-icon-box {
+    display: grid !important;
+    place-items: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+    color: inherit !important;
+    font-size: 19px !important;
+}
+body.platform-android .sidebar-footer-controls .upload-text-box,
+body.platform-android .sidebar-footer-controls .online-download {
+    display: none !important;
+}
+body.platform-android .sidebar-footer-controls .upload-music-trigger:active { transform: scale(.96) !important; }
+
+/* More breathing room for the bottom navigation and playback surface. */
+body.platform-android .spotify-sidebar {
+    flex: 0 0 68px !important;
+    height: 68px !important;
+    max-height: 68px !important;
+    padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
+}
+body.platform-android .premium-playback-bar { bottom: 76px !important; }
+body.platform-android .spotify-main-panel .home-container-next,
+body.platform-android .spotify-main-panel .page-content,
+body.platform-android .spotify-main-panel .library-page-content {
+    padding-bottom: 170px !important;
+}
+body.platform-android .hero-content { padding: 24px 20px !important; gap: 18px !important; }
+body.platform-android .hero-text-section { min-width: 0 !important; }
+body.platform-android .section-welcome-title { font-size: 1.35rem !important; }
+body.platform-android .albums-grid,
+body.platform-android .artists-grid,
+body.platform-android .home-recommendations-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+body.platform-android .modal-backdrop,
+body.platform-android .modal-overlay { padding: 12px !important; }
+body.platform-android .custom-modal-card,
+body.platform-android .modal-content { border-radius: 18px !important; }
+
+/* Settings is a separate document in the shared WebView. */
+html[data-korai-platform="android"] body.platform-android.settings-page,
+body.platform-android.settings-page {
+    min-height: 100dvh !important;
+    height: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 0 !important;
+}
+body.platform-android .settings-container,
+body.platform-android .settings-layout,
+body.platform-android .settings-main-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+body.platform-android .settings-content,
+body.platform-android .settings-main-content { padding: 14px !important; }
+
+@media (max-width: 360px) {
+    body.platform-android .spotify-sidebar { flex-basis: 64px !important; height: 64px !important; }
+    body.platform-android .sidebar-nav .nav-item { min-width: 43px !important; }
+    body.platform-android .sidebar-nav .nav-item span { font-size: 8px !important; }
+    body.platform-android .premium-playback-bar { bottom: 70px !important; }
+    body.platform-android .sidebar-footer-controls { right: 8px !important; bottom: 145px !important; }
+    body.rtl.platform-android .sidebar-footer-controls { right: auto !important; left: 8px !important; }
+}
+
+/* Android's home is a player surface, not a squeezed desktop dashboard. */
+body.platform-android .spotify-sidebar #navArtists,
+body.platform-android .spotify-sidebar #navAlbums,
+body.platform-android .spotify-sidebar #navDuplicates,
+body.platform-android .spotify-sidebar #navExplorer,
+body.platform-android .spotify-sidebar #navStats,
+body.platform-android .spotify-sidebar #navIntelligence,
+body.platform-android .spotify-sidebar #navPlugins {
+    display: none !important;
+}
+body.platform-android .spotify-sidebar #navSettings {
+    display: none !important;
+}
+body.platform-android.android-home-active .main-header-bar {
+    display: none !important;
+}
+body.platform-android.android-home-active .sidebar-footer-controls {
+    display: none !important;
+}
+body.platform-android.android-home-active .premium-playback-bar {
+    display: none !important;
+}
+body.platform-android .profile-header-widget .utility-trigger-btn,
+body.platform-android .profile-header-widget .quick-counter,
+body.platform-android .profile-header-widget #miniplayerToggleBtn,
+body.platform-android .profile-header-widget #dspToggleBtn {
+    display: none !important;
+}
+body.platform-android:not(.android-home-active) .profile-header-widget .android-header-settings {
+    display: grid !important;
+}
+body.platform-android .profile-header-widget .android-header-settings {
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    border: 1px solid #24292c !important;
+    border-radius: 12px !important;
+    color: #d6dcda !important;
+    background: #14181a !important;
+}
+body.platform-android .main-header-bar {
+    min-height: 58px !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+}
+body.platform-android .spotify-sidebar {
+    flex-basis: 68px !important;
+    height: 68px !important;
+    max-height: 68px !important;
+    padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
+    background: #0c0f13 !important;
+}
+body.platform-android .spotify-sidebar .sidebar-nav {
+    justify-content: space-evenly !important;
+}
+body.platform-android .sidebar-nav .nav-item {
+    min-width: 0 !important;
+    max-width: 88px !important;
+    border-radius: 12px !important;
+    transition: color .16s ease, background .16s ease !important;
+}
+body.platform-android .sidebar-nav .nav-item.active {
+    background: rgba(var(--accent-cyan-rgb), .1) !important;
+}
+body.platform-android .sidebar-nav .nav-item.active::before {
+    position: absolute;
+    top: 2px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent-cyan);
+    content: "";
+}
+body.platform-android .premium-playback-bar {
+    bottom: 76px !important;
+    background: rgba(18,21,25,.98) !important;
+}
+body.platform-android .sidebar-footer-controls #uploadFolderArea {
+    display: none !important;
+}
+body.platform-android .sidebar-footer-controls {
+    right: 14px !important;
+    bottom: 158px !important;
+}
+body.rtl.platform-android .sidebar-footer-controls {
+    right: auto !important;
+    left: 14px !important;
+}
+body.platform-android .spotify-main-panel .scrollable-content {
+    padding-bottom: 0 !important;
+}
+body.platform-android .custom-modal-card,
+body.platform-android .modal-content {
+    padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+}
+body.platform-android.android-full-player-open .premium-playback-bar,
+body.platform-android.android-full-player-open .spotify-sidebar {
+    display: none !important;
+}
+body.platform-android.android-full-player-open .queue-drawer-panel {
+    z-index: 1700 !important;
+    top: max(18px, env(safe-area-inset-top)) !important;
+    right: 12px !important;
+    bottom: max(18px, env(safe-area-inset-bottom)) !important;
+    left: auto !important;
+    width: min(90vw, 390px) !important;
+    padding: 18px !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+    border-radius: 22px !important;
+    background: rgba(15,21,25,.97) !important;
+}
+body.rtl.platform-android.android-full-player-open .queue-drawer-panel {
+    right: auto !important;
+    left: 12px !important;
+}
+
+.android-home {
+    --android-accent: var(--accent-cyan, #20d997);
+    width: 100%;
+    min-height: 100%;
+    padding: 12px 17px 24px;
+    color: #f5f7f8;
+    background: #0b0d0f;
+    font-family: inherit;
+}
+.android-home-header,
+.android-header-actions,
+.android-brand,
+.android-section-heading,
+.android-track-meta,
+.android-main-controls,
+.android-list-heading,
+.android-track-row,
+.android-full-player-top,
+.android-full-player-meta,
+.android-full-player-controls {
+    display: flex;
+    align-items: center;
+}
+.android-home-header {
+    justify-content: space-between;
+    min-height: 44px;
+    margin-bottom: 14px;
+}
+.android-header-actions { gap: 8px; }
+.android-header-button {
+    width: 38px;
+    height: 38px;
+    border-color: #24292c;
+    color: #d6dcda;
+    background: #14181a;
+}
+.android-import-button {
+    border-color: transparent;
+    color: #07120d;
+    background: var(--android-accent);
+}
+.android-brand {
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+.android-brand-mark {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 11px;
+    color: #07120e;
+    background: var(--android-accent);
+    font-size: 17px;
+}
+.android-header-button,
+.android-quiet-button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 13px;
+    color: #e8edef;
+    background: rgba(255,255,255,.045);
+    font-size: 16px;
+}
+.android-now-playing {
+    padding: 15px 15px 13px;
+    border: 1px solid #22282b;
+    border-radius: 22px;
+    background: #111518;
+    box-shadow: 0 12px 28px rgba(0,0,0,.2);
+}
+.android-section-heading,
+.android-list-heading {
+    justify-content: space-between;
+}
+.android-section-heading { margin: 0 1px 12px; }
+.android-eyebrow {
+    display: block;
+    margin-bottom: 5px;
+    color: #87918f;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: .08em;
+}
+.android-section-heading h1,
+.android-list-heading h2 {
+    margin: 0;
+    color: #f5f7f8;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -.025em;
+}
+.android-playing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.045);
+}
+.android-playing-indicator i,
+.android-row-playing i {
+    display: block;
+    width: 3px;
+    height: 5px;
+    border-radius: 4px;
+    background: #77827f;
+}
+.android-playing-indicator.is-playing i,
+.android-row-playing i { background: var(--android-accent); animation: android-equalize .8s ease-in-out infinite alternate; }
+.android-playing-indicator i:nth-child(2),
+.android-row-playing i:nth-child(2) { animation-delay: .18s; }
+.android-playing-indicator i:nth-child(3),
+.android-row-playing i:nth-child(3) { animation-delay: .36s; }
+.android-playing-indicator i:nth-child(4) { animation-delay: .27s; }
+@keyframes android-equalize {
+    from { height: 5px; }
+    to { height: 17px; }
+}
+.android-feature-art {
+    position: relative;
+    display: grid;
+    width: min(57vw, 218px);
+    aspect-ratio: 1;
+    place-items: center;
+    margin: 0 auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 21px;
+    background: #202729;
+    box-shadow: 0 12px 30px rgba(0,0,0,.34);
+}
+.android-feature-art > img,
+.android-full-player-art > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.android-art-fallback,
+.android-full-player-art > span {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    color: rgba(227,255,246,.85);
+    background:
+        radial-gradient(circle at 50% 50%, rgba(32,217,151,.34) 0 1px, transparent 2px),
+        radial-gradient(circle at 50% 50%, rgba(32,217,151,.18) 0 24%, transparent 25%),
+        linear-gradient(145deg, #1c4238, #101919 60%, #242a2d);
+    font-size: 68px;
+}
+.android-art-open {
+    position: absolute;
+    right: 13px;
+    bottom: 13px;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 13px;
+    color: #fff;
+    background: rgba(8,12,11,.62);
+    box-shadow: 0 5px 16px rgba(0,0,0,.35);
+}
+.android-home[dir="rtl"] .android-art-open { right: auto; left: 13px; }
+.android-track-meta {
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 500px;
+    margin: 16px auto 5px;
+}
+.android-track-copy,
+.android-row-copy,
+.android-full-player-meta > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+.android-track-copy strong,
+.android-row-copy strong,
+.android-full-player-meta strong {
+    overflow: hidden;
+    color: #f4f6f7;
+    font-size: 16px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.android-track-copy span,
+.android-row-copy span,
+.android-full-player-meta span {
+    overflow: hidden;
+    color: #929b9f;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.android-home-favorite {
+    display: grid;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 0;
+    color: #a0aaa7;
+    background: transparent;
+    font-size: 19px;
+}
+.android-home-favorite.is-liked { color: #f06278; }
+.android-home-progress {
+    width: 100%;
+    margin: 8px 0 4px;
+}
+.android-home-progress input {
+    display: block;
+    width: 100%;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--android-accent);
+}
+.android-home-progress > div {
+    display: flex;
+    justify-content: space-between;
+    color: #929b99;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+.android-main-controls {
+    justify-content: center;
+    gap: 14px;
+    margin: 5px 0 0;
+}
+.android-main-controls button,
+.android-full-player-controls button {
+    display: grid;
+    width: 40px;
+    height: 44px;
+    place-items: center;
+    border: 0;
+    color: #e6eceb;
+    background: transparent;
+    font-size: 19px;
+}
+.android-main-controls button:disabled,
+.android-full-player-controls button:disabled { opacity: .35; }
+.android-main-controls .android-main-play,
+.android-full-player-controls .android-main-play {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    color: #06120d;
+    background: var(--android-accent);
+    font-size: 19px;
+    box-shadow: 0 5px 20px rgba(32,217,151,.2);
+}
+.android-list-heading { margin: 18px 2px 8px; }
+.android-list-heading h2 { font-size: 17px; }
+.android-list-heading > button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 0 8px 8px;
+    border: 0;
+    color: var(--android-accent);
+    background: transparent;
+    font-size: 11px;
+    font-weight: 650;
+}
+.android-track-list {
+    display: flex;
+    flex-direction: column;
+    padding: 2px 10px;
+    border: 1px solid #1e2426;
+    border-radius: 16px;
+    background: #101416;
+}
+.android-track-row {
+    width: 100%;
+    min-height: 64px;
+    gap: 11px;
+    padding: 7px 2px;
+    border: 0;
+    border-bottom: 1px solid rgba(255,255,255,.055);
+    color: inherit;
+    text-align: start;
+    background: transparent;
+}
+.android-row-cover {
+    position: relative;
+    display: grid;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    color: #91b9aa;
+    background: linear-gradient(145deg, #263d36, #171d20);
+}
+.android-row-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.android-row-copy { flex: 1 1 auto; }
+.android-row-copy strong { font-size: 12px; }
+.android-row-copy span { font-size: 10px; }
+.android-row-duration { color: #7d878b; font-size: 10px; }
+.android-row-action { padding: 8px 5px; color: #9aa4a6; font-size: 12px; }
+.android-track-row.is-active .android-row-copy strong,
+.android-track-row.is-active .android-row-action { color: var(--android-accent); }
+.android-row-playing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3px; background: rgba(0,0,0,.48); }
+.android-empty-library {
+    display: flex;
+    min-height: 150px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px dashed rgba(255,255,255,.13);
+    border-radius: 16px;
+    color: #9aa4a6;
+    font-size: 12px;
+}
+.android-empty-library > i { color: var(--android-accent); font-size: 24px; }
+.android-empty-library button {
+    padding: 9px 13px;
+    border: 0;
+    border-radius: 11px;
+    color: #07120e;
+    background: var(--android-accent);
+    font-size: 11px;
+    font-weight: 700;
+}
+.android-full-player {
+    position: fixed;
+    z-index: 1600;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(16px, env(safe-area-inset-top)) 22px max(26px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    color: #f6f8f8;
+    background:
+        radial-gradient(ellipse at 50% 20%, rgba(32,217,151,.15), transparent 42%),
+        #0b0e12;
+}
+.android-full-player-top { justify-content: space-between; min-height: 44px; }
+.android-full-player-top > span { color: #a3adad; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.android-full-player-top button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    color: #eef2f1;
+    background: rgba(255,255,255,.06);
+}
+.android-full-player-art {
+    position: relative;
+    flex: 0 0 auto;
+    width: min(76vw, 360px);
+    aspect-ratio: 1;
+    align-self: center;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 24px;
+    background: #1b302a;
+    box-shadow: 0 24px 70px rgba(0,0,0,.45);
+}
+.android-full-player-meta { justify-content: space-between; gap: 12px; width: min(100%, 440px); align-self: center; margin: 22px 0 5px; }
+.android-full-player-meta strong { font-size: 19px; }
+.android-full-player-meta span { font-size: 13px; }
+.android-full-player-meta > button {
+    display: grid;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 0;
+    color: #85908f;
+    background: transparent;
+    font-size: 19px;
+}
+.android-full-player-meta > button.is-liked { color: #f06278; }
+.android-progress { width: min(100%, 440px); align-self: center; }
+.android-progress input {
+    display: block;
+    width: 100%;
+    height: 20px;
+    margin: 12px 0 4px;
+    accent-color: var(--android-accent);
+}
+.android-progress > div { display: flex; justify-content: space-between; color: #9aa3a5; font-size: 10px; }
+.android-full-player-controls { justify-content: space-between; width: min(100%, 440px); align-self: center; margin-top: 16px; }
+.android-full-player-controls button { width: 40px; height: 48px; font-size: 17px; }
+.android-full-player-controls button:first-child,
+.android-full-player-controls button:last-child { color: #8e9998; font-size: 15px; }
+
+.android-library {
+    --android-accent: var(--accent-cyan, #20d997);
+    width: 100%;
+    padding: 12px 14px 180px;
+    color: #f5f7f8;
+}
+.android-library-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.android-library-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 750;
+}
+.android-library-sort {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.android-library-sort select,
+.android-library-genre select {
+    min-width: 0;
+    height: 38px;
+    padding: 0 9px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 10px;
+    color: #e8eded;
+    background: #171b20;
+    font-size: 11px;
+}
+.android-library-sort .sort-dir-toggle-btn {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 10px;
+    color: #d7dfdc;
+    background: #171b20;
+}
+.android-library-genre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    color: #9da8a7;
+}
+.android-library-genre select { flex: 1; }
+.android-library-bulk-edit {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    margin: 0 0 8px;
+    border: 1px solid rgba(32,217,151,.22);
+    border-radius: 11px;
+    color: var(--android-accent);
+    background: rgba(32,217,151,.07);
+    font-size: 11px;
+    font-weight: 650;
+}
+.android-library-list { display: flex; flex-direction: column; }
+.android-library-row {
+    display: flex;
+    min-height: 68px;
+    align-items: center;
+    gap: 7px;
+    border-bottom: 1px solid rgba(255,255,255,.055);
+}
+.android-library-select {
+    display: grid;
+    flex: 0 0 30px;
+    height: 44px;
+    place-items: center;
+}
+.android-library-select input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--android-accent);
+}
+.android-library-play {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 62px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border: 0;
+    color: inherit;
+    text-align: start;
+    background: transparent;
+}
+.android-library-row.is-active .android-row-copy strong { color: var(--android-accent); }
+.android-library-favorite {
+    display: grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 42px;
+    place-items: center;
+    border: 0;
+    color: #87918f;
+    background: transparent;
+}
+.android-library-favorite.is-liked { color: #f06278; }
+.android-library-load-more {
+    min-height: 42px;
+    margin-top: 12px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 11px;
+    color: #dce5e2;
+    background: rgba(255,255,255,.04);
+    font-size: 12px;
+}
+
+@media (max-width: 360px) {
+    .android-home { padding-right: 12px; padding-left: 12px; }
+    .android-now-playing { padding: 13px 12px 11px; }
+    .android-feature-art { width: min(55vw, 202px); border-radius: 19px; }
+    .android-main-controls { gap: 9px; }
+    body.platform-android .profile-header-widget .android-header-settings {
+        width: 34px !important;
+        min-width: 34px !important;
+        height: 34px !important;
+    }
+}
+@media (min-width: 700px) and (orientation: landscape) {
+    .android-home { padding: 12px 24px 24px; }
+    .android-feature-art { width: min(34vw, 220px); }
+    .android-now-playing,
+    .android-track-list,
+    .android-list-heading { max-width: 540px; margin-right: auto; margin-left: auto; }
+    .android-full-player-art { width: min(48vh, 360px); }
+}
+
+/* Compact, touch-friendly settings navigation for the separate settings route. */
+body.platform-android.settings-page {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    width: 100% !important;
+    min-width: 320px !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow: hidden !important;
+}
+body.platform-android.settings-page .settings-sidebar {
+    position: fixed !important;
+    z-index: 1200 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    display: flex !important;
+    flex: 0 0 68px !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: 68px !important;
+    padding: 5px 6px max(5px, env(safe-area-inset-bottom)) !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255,255,255,.08) !important;
+    background: rgba(12,14,17,.98) !important;
+    overflow: hidden !important;
+}
+body.platform-android.settings-page .settings-sidebar .sidebar-header { display: none !important; }
+body.platform-android.settings-page .settings-sidebar .settings-nav {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+}
+body.platform-android.settings-page .settings-nav::-webkit-scrollbar { display: none; }
+body.platform-android.settings-page .settings-nav .nav-item {
+    display: flex !important;
+    flex: 1 0 58px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    min-width: 56px !important;
+    width: auto !important;
+    min-height: 48px !important;
+    padding: 4px 3px !important;
+    border-radius: 10px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    font-size: 9px !important;
+}
+body.platform-android.settings-page .settings-nav .nav-item i {
+    width: auto !important;
+    font-size: 16px !important;
+}
+body.platform-android.settings-page .settings-nav [data-section="plugins"],
+body.platform-android.settings-page .settings-nav [data-section="ai"],
+body.platform-android.settings-page .settings-nav [data-section="advanced"] {
+    display: none !important;
+}
+body.platform-android.settings-page .settings-sidebar .sidebar-footer {
+    position: fixed !important;
+    z-index: 1300 !important;
+    top: 8px !important;
+    right: 12px !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+}
+body.platform-android.settings-page .back-to-player-btn {
+    display: grid !important;
+    place-items: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    background: rgba(255,255,255,.05) !important;
+}
+body.platform-android.settings-page .back-to-player-btn span { display: none !important; }
+body.platform-android.settings-page .settings-main {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding-bottom: 68px !important;
+    overflow: hidden !important;
+}
+body.platform-android.settings-page .settings-header { padding: 16px 16px 12px !important; }
+body.platform-android.settings-page .settings-header h1 { font-size: 1.35rem !important; }
+body.platform-android.settings-page .settings-header p { max-width: calc(100% - 44px) !important; font-size: .72rem !important; }
+body.platform-android.settings-page .settings-content {
+    min-height: 0 !important;
+    padding: 16px 14px 32px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+body.platform-android.settings-page .setting-item { align-items: flex-start !important; gap: 12px !important; }
+body.platform-android.settings-page .setting-info { min-width: 0 !important; }
+body.platform-android.settings-page .setting-info h3 { font-size: .86rem !important; }
+body.platform-android.settings-page .setting-desc { font-size: .7rem !important; line-height: 1.5 !important; }
+body.platform-android.settings-page .setting-select,
+body.platform-android.settings-page .settings-content input,
+body.platform-android.settings-page .settings-content select,
+body.platform-android.settings-page .settings-content textarea { max-width: 100% !important; font-size: 16px !important; }
+
+/* Native-feeling playlist hub: visible on mobile, independent of the desktop sidebar. */
+body.platform-android .android-playlists-page {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 28px 18px 190px;
+    box-sizing: border-box;
+}
+body.platform-android .android-playlists-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 24px;
+}
+body.platform-android .android-playlists-eyebrow {
+    color: var(--accent-cyan, #20d997);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .16em;
+}
+body.platform-android .android-playlists-header h2 {
+    margin: 8px 0 6px;
+    color: #f5f7f8;
+    font-size: clamp(24px, 6vw, 34px);
+    font-weight: 800;
+}
+body.platform-android .android-playlists-header p,
+body.platform-android .android-playlists-empty p {
+    margin: 0;
+    color: #949ca5;
+    font-size: 13px;
+    line-height: 1.65;
+}
+body.platform-android .android-create-playlist-button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent-cyan, #20d997);
+    color: #06120b;
+    font-size: 12px;
+    font-weight: 800;
+}
+body.platform-android .android-playlists-list { display: grid; gap: 10px; }
+body.platform-android .android-playlist-card {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 76px;
+    gap: 13px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255,255,255,.075);
+    border-radius: 17px;
+    background: linear-gradient(120deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+    color: #f5f7f8;
+    text-align: start;
+}
+body.platform-android .android-playlist-card-icon {
+    display: grid;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 13px;
+    background: rgba(32,217,151,.12);
+    color: var(--accent-cyan, #20d997);
+    font-size: 18px;
+}
+body.platform-android .android-playlist-card-copy { display: grid; min-width: 0; flex: 1; gap: 5px; }
+body.platform-android .android-playlist-card-copy strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+body.platform-android .android-playlist-card-copy small { color: #929aa3; font-size: 11px; }
+body.platform-android .android-playlist-card-arrow { color: #7f8992; font-size: 12px; }
+body.platform-android .android-playlists-empty { display: grid; justify-items: center; gap: 12px; padding: 42px 18px; border: 1px dashed rgba(255,255,255,.14); border-radius: 20px; text-align: center; }
+body.platform-android .android-playlists-empty > i { color: var(--accent-cyan, #20d997); font-size: 34px; }
+body.platform-android .android-playlists-empty h3 { margin: 0; color: #f4f6f7; font-size: 17px; }
+@media (max-width: 380px) {
+    body.platform-android .sidebar-nav .nav-item { min-width: 42px !important; }
+    body.platform-android .sidebar-nav .nav-item span { font-size: 8px !important; }
+    body.platform-android .android-playlists-header { align-items: flex-start; flex-direction: column; }
+}
+
+/* Refined mobile player: artwork leads, controls stay large and easy to reach. */
+body.platform-android .android-home {
+    --android-accent: #a9cbd2;
+    box-sizing: border-box;
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    padding: max(8px, env(safe-area-inset-top)) 16px 18px;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(116,155,169,.13), transparent 46%),
+        #0c1014;
+}
+body.platform-android.android-home-active .scrollable-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+}
+body.platform-android.android-home-active #dynamicSectionContainer {
+    display: flex;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+}
+body.platform-android .android-home-header {
+    flex: 0 0 48px;
+    width: min(100%, 520px);
+    align-self: center;
+    margin: 0 auto 8px;
+}
+body.platform-android .android-brand {
+    gap: 8px;
+    color: #e8edef;
+    font-size: 13px;
+    letter-spacing: .17em;
+}
+body.platform-android .android-brand-mark {
+    width: 31px;
+    height: 31px;
+    border-radius: 11px;
+    color: #121b20;
+    background: var(--android-accent);
+}
+body.platform-android .android-header-button {
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 13px;
+    color: #e6edef;
+    background: rgba(255,255,255,.055);
+}
+body.platform-android .android-import-button {
+    border-color: transparent;
+    color: #172126;
+    background: var(--android-accent);
+}
+body.platform-android .android-home-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+body.platform-android .android-home-scroll::-webkit-scrollbar { display: none; }
+body.platform-android .android-now-playing {
+    width: min(100%, 520px);
+    padding: 8px 0 0;
+    margin: 0 auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+body.platform-android .android-section-heading {
+    margin: 0 3px 12px;
+}
+body.platform-android .android-eyebrow {
+    color: #87949b;
+    font-size: 9px;
+    letter-spacing: .16em;
+}
+body.platform-android .android-section-heading h1 {
+    font-size: 18px;
+    letter-spacing: -.015em;
+}
+body.platform-android .android-playing-indicator {
+    width: 36px;
+    height: 32px;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,.075);
+    border-radius: 12px;
+    background: rgba(255,255,255,.035);
+}
+body.platform-android .android-playing-indicator.is-playing i { background: var(--android-accent); }
+body.platform-android .android-feature-art {
+    width: min(88vw, 430px);
+    height: clamp(270px, 42dvh, 420px);
+    aspect-ratio: auto;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 26px;
+    background: linear-gradient(145deg, #253139, #12181d 65%, #303b41);
+    box-shadow: 0 18px 46px rgba(0,0,0,.42);
+}
+body.platform-android .android-feature-art > img {
+    object-fit: cover;
+    object-position: center;
+}
+body.platform-android .android-art-fallback,
+body.platform-android .android-full-player-art > span {
+    color: #d3e2e5;
+    background:
+        radial-gradient(circle at 50% 45%, rgba(169,203,210,.21), transparent 34%),
+        linear-gradient(145deg, #26343b, #10171c 68%, #344249);
+}
+body.platform-android .android-art-open {
+    right: 12px;
+    bottom: 12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: #f2f6f7;
+    background: rgba(10,14,17,.62);
+}
+body.platform-android .android-home[dir="rtl"] .android-art-open { right: auto; left: 12px; }
+body.platform-android .android-track-meta {
+    width: min(100%, 430px);
+    margin: 17px auto 3px;
+}
+body.platform-android .android-track-copy { gap: 5px; }
+body.platform-android .android-track-copy strong {
+    color: #f3f6f7;
+    font-size: 19px;
+    font-weight: 720;
+    letter-spacing: -.025em;
+}
+body.platform-android .android-track-copy span { color: #a1adb2; font-size: 13px; }
+body.platform-android .android-home-favorite {
+    border-radius: 12px;
+    color: #d8e1e4;
+    font-size: 20px;
+}
+body.platform-android .android-home-favorite:disabled { opacity: .38; }
+body.platform-android .android-home-progress {
+    width: min(100%, 430px);
+    align-self: center;
+    margin: 10px auto 4px;
+}
+body.platform-android .android-home-progress input,
+body.platform-android .android-progress input {
+    height: 24px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    accent-color: var(--android-accent);
+    touch-action: pan-x;
+}
+body.platform-android .android-home-progress input::-webkit-slider-runnable-track,
+body.platform-android .android-progress input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(224,237,240,.3);
+}
+body.platform-android .android-home-progress input::-webkit-slider-thumb,
+body.platform-android .android-progress input::-webkit-slider-thumb {
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border: 0;
+    border-radius: 50%;
+    background: #e6f0f2;
+    appearance: none;
+    -webkit-appearance: none;
+}
+body.platform-android .android-home-progress input::-moz-range-track,
+body.platform-android .android-progress input::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(224,237,240,.3);
+}
+body.platform-android .android-home-progress input::-moz-range-thumb,
+body.platform-android .android-progress input::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: #e6f0f2;
+}
+body.platform-android .android-home-progress > div,
+body.platform-android .android-progress > div {
+    color: #8f9da3;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+body.platform-android .android-main-controls {
+    width: min(100%, 430px);
+    justify-content: space-between;
+    gap: 7px;
+    margin: 8px auto 0;
+}
+body.platform-android .android-main-controls button,
+body.platform-android .android-full-player-controls button {
+    width: 46px;
+    min-width: 46px;
+    height: 50px;
+    border-radius: 16px;
+    color: #dfe8ea;
+    font-size: 18px;
+    transition: color .16s ease, background .16s ease, transform .12s ease;
+}
+body.platform-android .android-main-controls button:first-child,
+body.platform-android .android-main-controls button:last-child,
+body.platform-android .android-full-player-controls button:first-child,
+body.platform-android .android-full-player-controls button:last-child {
+    color: #9cabb0;
+    font-size: 15px;
+}
+body.platform-android .android-main-controls button.is-active,
+body.platform-android .android-full-player-controls button.is-active {
+    color: var(--android-accent);
+    background: rgba(169,203,210,.1);
+}
+body.platform-android .android-repeat-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+}
+body.platform-android .android-repeat-icon small {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: grid;
+    width: 12px;
+    height: 12px;
+    place-items: center;
+    border-radius: 50%;
+    color: #172126;
+    background: var(--android-accent);
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+}
+body.platform-android .android-main-controls button:active,
+body.platform-android .android-full-player-controls button:active,
+body.platform-android .android-player-quick-actions button:active {
+    transform: scale(.94);
+}
+body.platform-android .android-main-controls .android-main-play,
+body.platform-android .android-full-player-controls .android-main-play {
+    width: 66px;
+    min-width: 66px;
+    height: 66px;
+    border: 0;
+    border-radius: 50%;
+    color: #142027;
+    background: #e1ecee;
+    font-size: 21px;
+    box-shadow: 0 8px 28px rgba(169,203,210,.22);
+}
+body.platform-android .android-main-controls button:disabled,
+body.platform-android .android-full-player-controls button:disabled { opacity: .36; }
+body.platform-android .android-volume-control {
+    display: flex;
+    width: min(100%, 370px);
+    min-height: 42px;
+    align-items: center;
+    align-self: center;
+    gap: 12px;
+    margin: 4px auto 0;
+    color: #b7c3c6;
+}
+body.platform-android .android-volume-control button {
+    display: grid;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 38px;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    color: inherit;
+    background: transparent;
+    font-size: 15px;
+}
+body.platform-android .android-volume-control input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--android-accent);
+    touch-action: pan-x;
+}
+body.platform-android .android-recent-section {
+    width: min(100%, 520px);
+    margin: 8px auto 0;
+}
+body.platform-android .android-list-heading { margin: 18px 2px 10px; }
+body.platform-android .android-list-heading h2 { font-size: 17px; }
+body.platform-android .android-list-heading > button {
+    min-height: 40px;
+    color: var(--android-accent);
+    font-size: 12px;
+}
+body.platform-android .android-track-list {
+    padding: 4px 12px;
+    border: 1px solid rgba(255,255,255,.075);
+    border-radius: 18px;
+    background: rgba(255,255,255,.035);
+}
+body.platform-android .android-track-row {
+    min-height: 70px;
+    gap: 12px;
+    border-color: rgba(255,255,255,.065);
+}
+body.platform-android .android-row-cover {
+    flex-basis: 50px;
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+}
+body.platform-android .android-row-copy strong { font-size: 13px; }
+body.platform-android .android-row-copy span { font-size: 11px; }
+body.platform-android .android-row-action { font-size: 13px; }
+body.platform-android .android-empty-library {
+    min-height: 190px;
+    gap: 14px;
+    border-color: rgba(255,255,255,.12);
+    color: #a4b0b4;
+}
+body.platform-android .android-empty-library button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 14px;
+    color: #162126;
+    background: var(--android-accent);
+    font-size: 12px;
+}
+
+body.platform-android .android-full-player {
+    box-sizing: border-box;
+    justify-content: space-between;
+    gap: 10px;
+    padding: max(22px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #131a1f;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+body.platform-android .android-full-player-backdrop,
+body.platform-android .android-full-player-scrim {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+body.platform-android .android-full-player-backdrop {
+    object-fit: cover;
+    opacity: .48;
+    filter: blur(28px);
+    transform: scale(1.12);
+}
+body.platform-android .android-full-player-scrim {
+    background: linear-gradient(180deg, rgba(10,15,19,.62), rgba(13,19,23,.78) 44%, #151e23 100%);
+}
+body.platform-android .android-full-player > *:not(.android-full-player-backdrop):not(.android-full-player-scrim) {
+    position: relative;
+    z-index: 1;
+}
+body.platform-android .android-full-player-top { flex: 0 0 44px; }
+body.platform-android .android-full-player-top > span {
+    color: rgba(238,245,247,.76);
+    font-size: 10px;
+    letter-spacing: .18em;
+}
+body.platform-android .android-full-player-top button {
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(255,255,255,.1);
+    color: #f2f6f7;
+    background: rgba(16,23,27,.42);
+}
+body.platform-android .android-full-player-art {
+    width: min(82vw, 390px);
+    aspect-ratio: 1;
+    align-self: center;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 25px;
+    background: linear-gradient(145deg, #34434a, #11191d);
+    box-shadow: 0 22px 56px rgba(0,0,0,.42);
+}
+body.platform-android .android-full-player-art > img { border-radius: inherit; }
+body.platform-android .android-full-player-meta,
+body.platform-android .android-progress,
+body.platform-android .android-full-player-controls {
+    width: min(100%, 430px);
+}
+body.platform-android .android-full-player-meta { margin: 8px auto 0; }
+body.platform-android .android-full-player-meta strong { font-size: 20px; }
+body.platform-android .android-full-player-meta span { color: #c1cccf; font-size: 14px; }
+body.platform-android .android-favorite-button {
+    border-radius: 12px;
+    color: #e4edef;
+}
+body.platform-android .android-progress input { margin: 4px 0 2px; }
+body.platform-android .android-full-player-controls {
+    justify-content: space-between;
+    margin: 0 auto;
+}
+body.platform-android .android-full-player-controls .android-main-play {
+    width: 70px;
+    min-width: 70px;
+    height: 70px;
+}
+body.platform-android .android-player-quick-actions {
+    display: flex;
+    width: min(100%, 430px);
+    align-self: center;
+    gap: 10px;
+    margin-top: 2px;
+}
+body.platform-android .android-player-quick-actions button {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 14px;
+    color: #e2ebed;
+    background: rgba(20,29,34,.5);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+body.platform-android .android-library {
+    width: min(100%, 720px);
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: 22px 16px 184px;
+    margin: 0 auto;
+}
+body.platform-android .android-library-header { margin-bottom: 18px; }
+body.platform-android .android-library-header h2 {
+    margin-top: 5px;
+    font-size: 25px;
+    letter-spacing: -.03em;
+}
+body.platform-android .android-library-row {
+    min-height: 74px;
+    gap: 8px;
+    padding: 3px 8px;
+    margin-bottom: 7px;
+    border: 1px solid rgba(255,255,255,.065);
+    border-radius: 16px;
+    background: rgba(255,255,255,.025);
+}
+body.platform-android .android-library-play { min-height: 66px; gap: 12px; }
+body.platform-android .android-library-favorite { min-height: 46px; }
+body.platform-android .android-library-row.is-active {
+    border-color: rgba(169,203,210,.28);
+    background: rgba(169,203,210,.07);
+}
+body.platform-android .android-library-row.is-active .android-row-copy strong { color: #c3dce0; }
+body.platform-android .sidebar-nav .nav-item.active { color: #b9d1d6 !important; }
+body.platform-android .sidebar-nav .nav-item.active i { color: #b9d1d6 !important; }
+body.platform-android .sidebar-nav .nav-item.active::before { background: #b9d1d6; }
+body.platform-android .sidebar-nav .nav-item:active { background: rgba(255,255,255,.08) !important; }
+
+@media (max-height: 720px) and (orientation: portrait) {
+    body.platform-android .android-feature-art { height: clamp(230px, 37dvh, 320px); }
+    body.platform-android .android-full-player-art { width: min(68vw, 300px); }
+    body.platform-android .android-full-player { gap: 5px; }
+}
+@media (max-width: 360px) {
+    body.platform-android .android-home { padding-right: 12px; padding-left: 12px; }
+    body.platform-android .android-feature-art { height: clamp(245px, 39dvh, 340px); }
+    body.platform-android .android-main-controls { gap: 2px; }
+    body.platform-android .android-main-controls button { width: 42px; min-width: 42px; }
+    body.platform-android .android-main-controls .android-main-play { width: 60px; min-width: 60px; height: 60px; }
+    body.platform-android .android-full-player { padding-right: 16px; padding-left: 16px; }
+}

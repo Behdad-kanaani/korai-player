@@ -6,13 +6,16 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "prestart": "npm run build:renderer",
+    "build:renderer": "esbuild src/frontend/react/App.jsx --bundle --outfile=src/frontend/react-ui.bundle.js --loader:.jsx=jsx --format=iife --target=chrome120",
     "build": "electron-builder",
-    "dist": "electron-builder",
-    "dist:win": "electron-builder --win",
-    "publish:win": "electron-builder --win --publish always",
-    "dist:mac": "electron-builder --mac",
-    "dist:linux": "electron-builder --linux",
-    "dist:all": "electron-builder --win --mac --linux",
+    "prebuild": "npm run build:renderer",
+    "dist": "npm run build",
+    "dist:win": "npm run build:renderer && electron-builder --win",
+    "publish:win": "npm run build:renderer && electron-builder --win --publish always",
+    "dist:mac": "npm run build:renderer && electron-builder --mac",
+    "dist:linux": "npm run build:renderer && electron-builder --linux",
+    "dist:all": "npm run build:renderer && electron-builder --win --mac --linux",
     "postinstall": "electron-builder install-app-deps",
     "test": "node --test",
     "audit:static": "node scripts/static-audit.js",
@@ -44,7 +47,10 @@
   },
   "devDependencies": {
     "electron": "^28.0.0",
-    "electron-builder": "^24.9.1"
+    "electron-builder": "^24.9.1",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "build": {
     "appId": "com.korai.player",

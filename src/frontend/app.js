@@ -1005,8 +1005,18 @@ function changeClientLanguage(targetLang) {
 // PLAYBACK CONTROL FUNCTIONS
 // =============================================================================
 
+function dispatchReactPlayerState() {
+    const coverUrl = currentTrack?.hasCover
+        ? `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(currentTrack.id)}/cover`
+        : null;
+    window.dispatchEvent(new CustomEvent('korai:player-state', {
+        detail: { track: currentTrack, coverUrl, isPlaying }
+    }));
+}
+
 function setPlayState(playing) {
     isPlaying = playing;
+    dispatchReactPlayerState();
     
     window.isPlaying = playing;
     
@@ -1038,6 +1048,7 @@ function setPlayState(playing) {
     }
     
     document.querySelectorAll('.track-row, .spotify-music-card').forEach(el => {
+        if (el.closest('#libraryTableBody')) return;
         const idAttr = parseInt(el.dataset.trackId);
         if (idAttr === currentTrackId) {
             const icon = el.querySelector('.hover-play-bubble i, .track-play-cell i');
@@ -3655,6 +3666,7 @@ async function importAudioFilesInBatches(filePaths, onProgress = () => {}) {
 }
 
 function renderActiveTrackSurface() {
+    if (currentActiveSection !== 'library') window.KoraiPlayerReact?.releaseSection();
     switch (currentActiveSection) {
         case 'home':
             window.renderHome?.();
@@ -4223,6 +4235,7 @@ async function deletePlaylist(id) {
 }
 
 function openPlaylist(id) {
+    window.KoraiPlayerReact?.releaseSection();
     selectedTagTrackIds.clear();
     currentActiveSection = 'playlist';
     currentActivePlaylistId = id;
@@ -4811,15 +4824,16 @@ async function tryAutoPlayTrack(trackId, attempts = 5) {
 // =============================================================================
 
 function updatePlayerUI() {
+    dispatchReactPlayerState();
+    window.KoraiPlayerReact?.updatePlayback(currentTrackId, isPlaying);
     if (!currentTrack) {
         syncWithMiniPlayerWidget();
         syncTrayPlaybackState();
-        ['playerTitle', 'playerArtist', 'miniTitle', 'miniArtist', 'fsTitle', 'fsArtist'].forEach(id => {
+        ['miniTitle', 'miniArtist', 'fsTitle', 'fsArtist'].forEach(id => {
             const element = document.getElementById(id);
             if (element) element.textContent = '';
         });
         const fallbackIcons = {
-            playerAlbumArt: '<i class="fa-solid fa-music fallback-icon"></i>',
             miniArt: '<i class="fa-solid fa-music"></i>',
             fsAlbumArt: '<i class="fa-solid fa-music fallback-icon" style="font-size:3rem;"></i>'
         };
@@ -4835,14 +4849,6 @@ function updatePlayerUI() {
     syncTrayPlaybackState();
 
     let coverUrl = currentTrack.hasCover ? `http://127.0.0.1:${apiPort}/api/tracks/${currentTrack.id}/cover` : null;
-    
-    const titleEl = document.getElementById('playerTitle');
-    const artistEl = document.getElementById('playerArtist');
-    const artEl = document.getElementById('playerAlbumArt');
-    
-    if (titleEl) titleEl.innerText = currentTrack.title || 'Untitled';
-    if (artistEl) artistEl.innerText = currentTrack.artist || 'Unknown Artist';
-    if (artEl) artEl.innerHTML = coverUrl ? `<img src="${coverUrl}" alt="Cover">` : '<i class="fa-solid fa-music fallback-icon"></i>';
     
     const miniTitle = document.getElementById('miniTitle');
     const miniArtist = document.getElementById('miniArtist');
@@ -4974,274 +4980,123 @@ function deleteTrack(trackId, event) {
 // LIBRARY RENDERING (WITH PAGINATION)
 // =============================================================================
 
-function updateBatchTagToolbar() {
-    const button = document.getElementById('editSelectedTagsBtn');
-    if (button) {
-        button.style.display = selectedTagTrackIds.size ? '' : 'none';
-        button.textContent = t('bulkEditSelectedTags').replace('{count}', selectedTagTrackIds.size);
-        button.disabled = selectedTagTrackIds.size === 0;
+function updateBatchTagToolbar(nextIds = null) {
+    if (Array.isArray(nextIds)) {
+        selectedTagTrackIds.clear();
+        nextIds.forEach(id => selectedTagTrackIds.add(Number(id)));
     }
-    const checkboxes = [...document.querySelectorAll('.library-track-select')];
-    const selectVisible = document.getElementById('librarySelectVisible');
-    if (selectVisible) {
-        const checkedCount = checkboxes.filter(checkbox => checkbox.checked).length;
-        selectVisible.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
-        selectVisible.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
-    }
+    window.KoraiPlayerReact?.updateSelection([...selectedTagTrackIds]);
 }
 
 function renderLibrary(filteredTracks = null) {
     const mainSection = document.getElementById('dynamicSectionContainer');
-    if (!mainSection) return;
-    
-    let listToRender = filteredTracks !== null ? filteredTracks : [...tracks];
-    // Build sanitized genre list: group variants, remove junk (urls, site tags), and sort by frequency
+    const playerReact = window.KoraiPlayerReact;
+    if (!mainSection || !playerReact?.renderLibrary) {
+        console.error('React library renderer is not ready.');
+        return;
+    }
+
+    let listToRender = filteredTracks === null ? [...tracks] : [...filteredTracks];
     const genreGroups = Object.create(null);
-    tracks.forEach(t => {
-        const raw = (t.genre || '').toString().trim();
+    tracks.forEach(track => {
+        const raw = String(track.genre || '').trim();
         if (!raw) return;
         const norm = normalizeGenreLabel(raw);
         if (!genreGroups[norm]) genreGroups[norm] = { norm, rawSet: new Set(), count: 0 };
         genreGroups[norm].rawSet.add(raw);
         genreGroups[norm].count++;
     });
-    const allGenreEntries = Object.values(genreGroups);
-    // Filter out junk and very long or URL-like genres
-    const filteredGenreEntries = allGenreEntries.filter(g => !isJunkGenre(g.norm));
-    // Sort by frequency desc, then by name
-    filteredGenreEntries.sort((a, b) => b.count - a.count || a.norm.localeCompare(b.norm));
-    // Limit to a reasonable number to avoid UI spam
-    const MAX_GENRES = 60;
-    const existingGenres = filteredGenreEntries.slice(0, MAX_GENRES).map(g => {
-        // pick a representative raw value (most common)
-        const repr = Array.from(g.rawSet)[0];
-        return { raw: repr, norm: g.norm, count: g.count };
-    });
+    const genres = Object.values(genreGroups)
+        .filter(genre => !isJunkGenre(genre.norm))
+        .sort((a, b) => b.count - a.count || a.norm.localeCompare(b.norm))
+        .slice(0, 60)
+        .map(genre => {
+            const raw = Array.from(genre.rawSet)[0];
+            return {
+                raw,
+                norm: genre.norm,
+                count: genre.count,
+                display: getGenreTranslation(genre.norm) || cleanGenreDisplay(raw) || genre.norm
+            };
+        });
 
-    if (libraryGenreFilter !== 'all') listToRender = listToRender.filter(t => t.genre === libraryGenreFilter);
-
+    if (libraryGenreFilter !== 'all') {
+        listToRender = listToRender.filter(track => track.genre === libraryGenreFilter);
+    }
     listToRender.sort((a, b) => {
-        let valA = a[librarySortKey], valB = b[librarySortKey];
-        if (valA === undefined || valA === null) valA = '';
-        if (valB === undefined || valB === null) valB = '';
-        if (typeof valA === 'string') {
-            return librarySortOrder === 'asc' ? valA.localeCompare(valB, undefined, { sensitivity: 'base' }) : valB.localeCompare(valA, undefined, { sensitivity: 'base' });
-        } else { return librarySortOrder === 'asc' ? valA - valB : valB - valA; }
-    });
-    
-    if (tracks.length === 0) {
-        mainSection.innerHTML = `<div class="empty-illustration-state"><i class="fa-solid fa-compact-disc"></i><h3>${t('emptyLibrary')}</h3><p>${t('emptyLibraryDesc')}</p></div>`;
-        return;
-    }
-
-    // ========== Build collapsible genre filter HTML ==========
-    let genreFilterHtml = `
-        <div class="genre-filter-collapsible" id="genreFilterCollapsible">
-            <div class="genre-filter-header" id="genreFilterHeader">
-                <div class="genre-filter-title">
-                    <i class="fa-solid fa-filter"></i>
-                    <span>${t('filterByGenre') || 'Filter by Genre'}</span>
-                    <span class="genre-filter-count" id="genreFilterCount">${existingGenres.length}</span>
-                </div>
-                <button class="genre-filter-toggle" id="genreFilterToggleBtn">
-                    <i class="fa-solid fa-chevron-down"></i>
-                </button>
-            </div>
-            <div class="genre-filter-body" id="genreFilterBody">
-                <div class="genre-filter-wrapper-bar" id="genreFilterWrapperBar">
-                    <button class="filter-chip ${libraryGenreFilter === 'all' ? 'active' : ''}" onclick="setLibraryGenreFilter('all')">${t('allGenres')}</button>
-    `;
-    
-    // Add genre chips (limit to reasonable number, wrap in scrollable container)
-    existingGenres.forEach(g => {
-        const genre = g.raw;
-        const displayGenre = getGenreTranslation(g.norm) || cleanGenreDisplay(genre) || g.norm;
-        const isActive = libraryGenreFilter === genre || libraryGenreFilter === g.norm;
-        genreFilterHtml += genreFilterButtonHtml(genre, displayGenre, isActive);
-    });
-    
-    genreFilterHtml += `
-                </div>
-            </div>
-        </div>
-    `;
-
-    mainSection.innerHTML = `
-        <div class="spotify-row-title library-header-panel">
-            <div class="title-meta-box">
-                <h3>${t('libraryArchive')} (<span id="libCount">${listToRender.length}</span>)</h3>
-                <span class="right-click-tip-lbl">${t('rightClickTip')}</span>
-            </div>
-            <div class="library-filter-controls">
-                <div class="sort-action-group">
-                    <label class="sort-select-lbl">${t('sortByLabel')}</label>
-                    <select id="libSortSelect" class="sort-dropdown-custom" onchange="changeLibrarySorting(this.value)">
-                        <option value="createdAt" ${librarySortKey === 'createdAt' ? 'selected' : ''}>${t('sortDateAdded')}</option>
-                        <option value="title" ${librarySortKey === 'title' ? 'selected' : ''}>${t('sortTitle')}</option>
-                        <option value="artist" ${librarySortKey === 'artist' ? 'selected' : ''}>${t('sortArtist')}</option>
-                        <option value="bpm" ${librarySortKey === 'bpm' ? 'selected' : ''}>${t('sortBpm')}</option>
-                        <option value="duration" ${librarySortKey === 'duration' ? 'selected' : ''}>${t('sortDuration')}</option>
-                    </select>
-                    <button class="sort-dir-toggle-btn" onclick="toggleLibrarySortOrder()" title="Toggle Order">
-                        <i class="fa-solid ${librarySortOrder === 'asc' ? 'fa-arrow-up-wide-short' : 'fa-arrow-down-wide-short'}"></i>
-                    </button>
-                    <button id="editSelectedTagsBtn" class="sort-dir-toggle-btn bulk-tags-action" type="button" style="display:none"></button>
-                </div>
-            </div>
-        </div>
-        ${genreFilterHtml}
-        <div class="library-table-wrapper">
-            <table class="library-tracks-table">
-                <thead>
-                    <tr>
-                        <th style="width:38px;"><input id="librarySelectVisible" type="checkbox" aria-label="${currentLanguage === 'fa' ? 'انتخاب آهنگ‌های نمایش‌داده‌شده' : 'Select visible tracks'}" title="${currentLanguage === 'fa' ? 'انتخاب آهنگ‌های نمایش‌داده‌شده' : 'Select visible tracks'}"></th>
-                        <th style="width:50px;">#</th>
-                        <th>${currentLanguage === 'fa' ? 'عنوان' : 'Title'}</th>
-                        <th>${currentLanguage === 'fa' ? 'آلبوم' : 'Album'}</th>
-                        <th style="width:80px;">BPM</th>
-                        <th style="width:100px;">${t('musicalKeyLabel')}</th>
-                        <th style="width:80px;"><i class="fa-regular fa-clock"></i></th>
-                        <th style="width:100px;">${currentLanguage === 'fa' ? 'عملیات' : 'Actions'}</th>
-                    </tr>
-                </thead>
-                <tbody id="libraryTableBody"></tbody>
-            </table>
-            <div id="loadMoreContainer" style="text-align:center; margin-top:16px; display:none;">
-                <button id="loadMoreBtn" class="oobe-start-btn" style="padding:8px 16px; font-size:0.75rem;">${currentLanguage === 'fa' ? 'بارگذاری بیشتر...' : 'Load more...'}</button>
-            </div>
-        </div>
-    `;
-    
-    // ========== Setup collapsible event listener ==========
-    const toggleBtn = document.getElementById('genreFilterToggleBtn');
-    const filterBody = document.getElementById('genreFilterBody');
-    const filterHeader = document.getElementById('genreFilterHeader');
-    const genreFilterWrapper = document.getElementById('genreFilterWrapperBar');
-    if (genreFilterWrapper) {
-        genreFilterWrapper.addEventListener('click', event => {
-            const button = event.target.closest('button[data-genre-filter]');
-            if (!button || !genreFilterWrapper.contains(button)) return;
-            window.setLibraryGenreFilter(button.dataset.genreFilter);
-        });
-    }
-    
-    if (toggleBtn && filterBody) {
-        // Check localStorage for saved state
-        const isCollapsed = localStorage.getItem('korai_genre_filter_collapsed') === 'true';
-        if (isCollapsed) {
-            filterBody.classList.add('collapsed');
-            toggleBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+        const left = a[librarySortKey] ?? '';
+        const right = b[librarySortKey] ?? '';
+        const direction = librarySortOrder === 'asc' ? 1 : -1;
+        if (['bpm', 'duration'].includes(librarySortKey)) {
+            return direction * ((Number(left) || 0) - (Number(right) || 0));
         }
-        
-        const toggleCollapse = (e) => {
-            e.stopPropagation();
-            filterBody.classList.toggle('collapsed');
-            const nowCollapsed = filterBody.classList.contains('collapsed');
-            localStorage.setItem('korai_genre_filter_collapsed', nowCollapsed);
-            toggleBtn.innerHTML = nowCollapsed ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-chevron-down"></i>';
+        return direction * String(left).localeCompare(String(right), undefined, { sensitivity: 'base' });
+    });
+
+    const isPersian = currentLanguage === 'fa';
+    const selectionLimit = isPersian
+        ? 'حداکثر ۵۰۰ آهنگ را می‌توان هم‌زمان ویرایش کرد'
+        : 'You can edit up to 500 tracks at a time.';
+    const rows = listToRender.map(track => {
+        const confidence = Number(track.keyConfidence);
+        const hasKey = track.keySource === 'waveform-chroma-v1' && typeof track.musicalKey === 'string';
+        return {
+            ...track,
+            coverUrl: track.hasCover ? `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(track.id)}/cover` : null,
+            bpmLabel: formatBpm(track),
+            keyLabel: hasKey ? {
+                key: track.musicalKey,
+                confidence: Number.isFinite(confidence) ? Math.round(Math.min(1, Math.max(0, confidence)) * 100) : 0,
+                title: tf('audioKeyEstimate', {
+                    confidence: Number.isFinite(confidence) ? Math.round(Math.min(1, Math.max(0, confidence)) * 100) : 0
+                })
+            } : null,
+            durationLabel: formatTime(track.duration)
         };
-        
-        toggleBtn.addEventListener('click', toggleCollapse);
-        if (filterHeader) {
-            filterHeader.addEventListener('click', (e) => {
-                // Don't trigger when clicking directly on toggle button
-                if (e.target === toggleBtn || toggleBtn.contains(e.target)) return;
-                toggleCollapse(e);
-            });
-        }
-    }
-    
-    // ========== Render table with pagination ==========
-    const tbody = document.getElementById('libraryTableBody');
-    const loadMoreContainer = document.getElementById('loadMoreContainer');
-    const loadMoreBtn = document.getElementById('loadMoreBtn');
-    const selectVisible = document.getElementById('librarySelectVisible');
-    const editSelectedButton = document.getElementById('editSelectedTagsBtn');
-    if (tbody) {
-        tbody.addEventListener('click', event => {
-            if (event.target.closest('.library-track-select')) event.stopPropagation();
-        });
-        tbody.addEventListener('change', event => {
-            const checkbox = event.target.closest('.library-track-select');
-            if (!checkbox) return;
-            const id = Number(checkbox.dataset.trackId);
-            if (checkbox.checked) {
-                if (selectedTagTrackIds.size >= 500 && !selectedTagTrackIds.has(id)) {
-                    checkbox.checked = false;
-                    showNotification(currentLanguage === 'fa' ? 'حداکثر ۵۰۰ آهنگ را می‌توان هم‌زمان ویرایش کرد' : 'You can edit up to 500 tracks at a time.', 'warning');
-                    return;
-                }
-                selectedTagTrackIds.add(id);
-            } else {
-                selectedTagTrackIds.delete(id);
-            }
-            updateBatchTagToolbar();
-        });
-    }
-    if (selectVisible) {
-        selectVisible.addEventListener('change', () => {
-            const checkboxes = [...(tbody?.querySelectorAll('.library-track-select') || [])];
-            if (selectVisible.checked) {
-                for (const checkbox of checkboxes) {
-                    const id = Number(checkbox.dataset.trackId);
-                    if (!selectedTagTrackIds.has(id) && selectedTagTrackIds.size >= 500) break;
-                    selectedTagTrackIds.add(id);
-                    checkbox.checked = true;
-                }
-                if (checkboxes.some(checkbox => !checkbox.checked)) {
-                    showNotification(currentLanguage === 'fa' ? 'انتخاب به سقف ۵۰۰ آهنگ رسید' : 'Selection stopped at the 500-track limit.', 'warning');
-                }
-            } else {
-                for (const checkbox of checkboxes) selectedTagTrackIds.delete(Number(checkbox.dataset.trackId));
-                for (const checkbox of checkboxes) checkbox.checked = false;
-            }
-            updateBatchTagToolbar();
-        });
-    }
-    if (editSelectedButton) editSelectedButton.addEventListener('click', openBatchTagEditor);
-    
-    let currentIndex = 0;
-    const chunkSize = 100;
-    
-    function renderNextChunk() {
-        const chunk = listToRender.slice(currentIndex, currentIndex + chunkSize);
-        let rows = '';
-        chunk.forEach((track, idx) => {
-            const coverUrl = track.hasCover ? `http://127.0.0.1:${apiPort}/api/tracks/${track.id}/cover` : null;
-            const isActive = currentTrackId === track.id;
-            const indexText = isActive && isPlaying ? '<i class="fa-solid fa-pause"></i>' : (currentIndex + idx + 1);
-            rows += `<tr class="track-row ${isActive ? 'active' : ''}" data-track-id="${track.id}">
-                <td><input class="library-track-select" type="checkbox" data-track-id="${track.id}" aria-label="${currentLanguage === 'fa' ? 'انتخاب آهنگ' : 'Select track'}: ${escapeHtml(track.title || 'Untitled')}" ${selectedTagTrackIds.has(Number(track.id)) ? 'checked' : ''}></td>
-                <td class="track-play-cell">${indexText}</td>
-                <td class="track-info-cell">
-                    <div class="table-song-cover">${coverUrl ? `<img src="${coverUrl}" alt="Cover" loading="lazy">` : '<i class="fa-solid fa-music"></i>'}</div>
-                    <div class="table-song-meta">
-                        <span class="table-song-title">${escapeHtml(track.title || 'Untitled')}</span>
-                        <span class="table-song-artist">${escapeHtml(track.artist || 'Unknown Artist')}</span>
-                    </div>
-                </td>
-                <td class="track-album-cell">${escapeHtml(track.album || '—')}</td>
-                <td class="track-bpm-cell">${formatBpm(track)}</td>
-                <td class="track-key-cell">${formatMusicalKey(track)}</td>
-                <td class="track-time-cell">${formatTime(track.duration)}</td>
-                <td class="track-actions-cell">
-                    <button class="table-action-btn like" title="${currentLanguage === 'fa' ? 'افزودن به لیست' : 'Add to list'}"><i class="fa-solid fa-plus"></i></button>
-                    <button class="table-action-btn delete" title="${currentLanguage === 'fa' ? 'حذف' : 'Delete'}"><i class="fa-solid fa-trash"></i></button>
-                </td>
-            </tr>`;
-        });
-        tbody.insertAdjacentHTML('beforeend', rows);
-        currentIndex += chunkSize;
-        if (currentIndex < listToRender.length) loadMoreContainer.style.display = 'block';
-        else loadMoreContainer.style.display = 'none';
-        updateBatchTagToolbar();
-    }
-    
-    renderNextChunk();
-    if (loadMoreBtn) loadMoreBtn.onclick = () => renderNextChunk();
-    updateBatchTagToolbar();
-}
+    });
 
+    playerReact.renderLibrary({
+        rows,
+        genres,
+        genreFilter: libraryGenreFilter,
+        sortKey: librarySortKey,
+        sortOrder: librarySortOrder,
+        currentTrackId,
+        isPlaying,
+        selectedIds: [...selectedTagTrackIds],
+        empty: tracks.length === 0,
+        sortOptions: [
+            { value: 'createdAt', label: t('sortDateAdded') },
+            { value: 'title', label: t('sortTitle') },
+            { value: 'artist', label: t('sortArtist') },
+            { value: 'bpm', label: t('sortBpm') },
+            { value: 'duration', label: t('sortDuration') }
+        ],
+        labels: {
+            emptyLibrary: t('emptyLibrary'),
+            emptyLibraryDesc: t('emptyLibraryDesc'),
+            libraryArchive: t('libraryArchive'),
+            rightClickTip: t('rightClickTip'),
+            sortBy: t('sortByLabel'),
+            toggleOrder: isPersian ? 'تغییر ترتیب' : 'Toggle Order',
+            bulkEdit: t('bulkEditSelectedTags'),
+            filterByGenre: t('filterByGenre') || 'Filter by Genre',
+            allGenres: t('allGenres'),
+            title: isPersian ? 'عنوان' : 'Title',
+            album: isPersian ? 'آلبوم' : 'Album',
+            musicalKey: t('musicalKeyLabel'),
+            actions: isPersian ? 'عملیات' : 'Actions',
+            selectVisible: isPersian ? 'انتخاب آهنگ‌های نمایش‌داده‌شده' : 'Select visible tracks',
+            selectTrack: isPersian ? 'انتخاب آهنگ' : 'Select track',
+            unknownArtist: t('unknownArtist'),
+            addToList: isPersian ? 'افزودن به لیست' : 'Add to list',
+            delete: isPersian ? 'حذف' : 'Delete',
+            loadMore: isPersian ? 'بارگذاری بیشتر...' : 'Load more...',
+            selectionLimit,
+            selectionLimitReached: isPersian ? 'انتخاب به سقف ۵۰۰ آهنگ رسید' : 'Selection stopped at the 500-track limit.'
+        }
+    });
+}
 window.setLibraryGenreFilter = function(genre) { libraryGenreFilter = genre; renderLibrary(); };
 window.changeLibrarySorting = function(key) { librarySortKey = key; renderLibrary(); };
 window.toggleLibrarySortOrder = function() { librarySortOrder = librarySortOrder === 'asc' ? 'desc' : 'asc'; renderLibrary(); };
@@ -5860,6 +5715,7 @@ async function handleAiRecommendationsEnhanced() {
 }
 
 function renderRecommendationsUI(data) {
+    window.KoraiPlayerReact?.releaseSection();
     const mainSection = document.getElementById('dynamicSectionContainer');
     if (!mainSection) return;
     const tr = (key, fallback) => typeof t === 'function' ? (t(key) || fallback) : fallback;
@@ -5993,6 +5849,7 @@ async function getDiscoveryRecommendations() {
             return;
         }
         if (!data.recommendations || data.recommendations.length === 0) { showNotification(t('notificationNoDiscoveries'), 'info'); return; }
+        window.KoraiPlayerReact?.releaseSection();
         const mainSection = document.getElementById('dynamicSectionContainer');
         if (!mainSection) return;
         let discHtml = '';
@@ -6283,6 +6140,7 @@ window.switchSection = function(sectionName) {
     const heroEl = document.querySelector('.hero-cinematic, .hero-cinematic-v2');
 
     const doSwitch = () => {
+        if (sectionName !== 'library') window.KoraiPlayerReact?.releaseSection();
         if (sectionName !== 'intelligence') window.stopIntelligenceSpectrum?.();
         if (sectionName !== 'library') selectedTagTrackIds.clear();
         currentActiveSection = sectionName;
@@ -6398,14 +6256,6 @@ function setupEventListeners() {
     // =========================================================================
     // WINDOW CONTROLS
     // =========================================================================
-    const winMinBtn = document.getElementById('winMinimizeBtn');
-    const winMaxBtn = document.getElementById('winMaximizeBtn');
-    const winCloseBtn = document.getElementById('winCloseBtn');
-    
-    if (winMinBtn) winMinBtn.addEventListener('click', () => window.electronAPI.minimizeWindow());
-    if (winMaxBtn) winMaxBtn.addEventListener('click', () => window.electronAPI.maximizeWindow());
-    if (winCloseBtn) winCloseBtn.addEventListener('click', () => window.electronAPI.closeWindow());
-
     // =========================================================================
     // LANGUAGE
     // =========================================================================

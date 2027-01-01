@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { SettingsPage } from './Pages.jsx';
+import { SettingsPage } from '../pages/SettingsPage.jsx';
 
 const DEFAULT_SETTINGS = {
     gaplessEnabled: true,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { PluginsPage } from './Pages.jsx';
+import { PluginsPage } from '../pages/PluginsPage.jsx';
 
 function translate(key, language) {
     return window.translations?.[language]?.[key]

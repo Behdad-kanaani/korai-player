@@ -55,14 +55,14 @@ test('ReplayGain normalization limits gain to prevent clipping', () => {
   assert.ok(gain <= 1.25 + 1e-9);
 });
 
-test('database exposes a read-only play-history snapshot for intelligence reports', () => {
+test('database exposes a read-only play-history snapshot for intelligence reports', async () => {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
   const { initDatabase, getDb, flushDatabase } = require('./database');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'korai-intelligence-'));
   try {
-    initDatabase(dir);
+    await initDatabase(dir);
     const db = getDb();
     const track = db.addTrack({ filePath: path.join(dir, 'track.mp3'), title: 'Test track' });
     db.addPlayHistory(track.id);

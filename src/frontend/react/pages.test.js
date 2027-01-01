@@ -21,7 +21,7 @@ pagesModule.filename = pagesPath;
 pagesModule.paths = Module._nodeModulePaths(path.dirname(pagesPath));
 pagesModule._compile(outputFiles[0].text, pagesPath);
 
-const settingsEntry = path.join(__dirname, 'SettingsInteractions.jsx');
+const settingsEntry = path.join(__dirname, 'interactions', 'SettingsInteractions.jsx');
 const settingsOutput = buildSync({
     entryPoints: [settingsEntry],
     bundle: true,
@@ -35,7 +35,7 @@ settingsModule.filename = settingsEntry;
 settingsModule.paths = Module._nodeModulePaths(path.dirname(settingsEntry));
 settingsModule._compile(settingsOutput, settingsEntry);
 
-const pluginsEntry = path.join(__dirname, 'PluginsInteractions.jsx');
+const pluginsEntry = path.join(__dirname, 'interactions', 'PluginsInteractions.jsx');
 const pluginsOutput = buildSync({
     entryPoints: [pluginsEntry],
     bundle: true,
@@ -49,7 +49,7 @@ pluginsModule.filename = pluginsEntry;
 pluginsModule.paths = Module._nodeModulePaths(path.dirname(pluginsEntry));
 pluginsModule._compile(pluginsOutput, pluginsEntry);
 
-const explorerEntry = path.join(__dirname, 'ExplorerInteractions.jsx');
+const explorerEntry = path.join(__dirname, 'interactions', 'ExplorerInteractions.jsx');
 const explorerOutput = buildSync({
     entryPoints: [explorerEntry],
     bundle: true,
@@ -63,7 +63,7 @@ explorerModule.filename = explorerEntry;
 explorerModule.paths = Module._nodeModulePaths(path.dirname(explorerEntry));
 explorerModule._compile(explorerOutput, explorerEntry);
 
-const playerEntry = path.join(__dirname, 'PlayerInteractions.jsx');
+const playerEntry = path.join(__dirname, 'interactions', 'PlayerInteractions.jsx');
 const playerOutput = buildSync({
     entryPoints: [playerEntry],
     bundle: true,
@@ -76,6 +76,62 @@ const playerModule = new Module(playerEntry, module);
 playerModule.filename = playerEntry;
 playerModule.paths = Module._nodeModulePaths(path.dirname(playerEntry));
 playerModule._compile(playerOutput, playerEntry);
+
+const homeEntry = path.join(__dirname, 'pages', 'HomeDashboard.jsx');
+const homeOutput = buildSync({
+    entryPoints: [homeEntry],
+    bundle: true,
+    external: ['react'],
+    format: 'cjs',
+    platform: 'node',
+    write: false
+}).outputFiles[0].text;
+const homeModule = new Module(homeEntry, module);
+homeModule.filename = homeEntry;
+homeModule.paths = Module._nodeModulePaths(path.dirname(homeEntry));
+homeModule._compile(homeOutput, homeEntry);
+
+const albumsEntry = path.join(__dirname, 'pages', 'AlbumsDashboard.jsx');
+const albumsOutput = buildSync({
+    entryPoints: [albumsEntry],
+    bundle: true,
+    external: ['react'],
+    format: 'cjs',
+    platform: 'node',
+    write: false
+}).outputFiles[0].text;
+const albumsModule = new Module(albumsEntry, module);
+albumsModule.filename = albumsEntry;
+albumsModule.paths = Module._nodeModulePaths(path.dirname(albumsEntry));
+albumsModule._compile(albumsOutput, albumsEntry);
+
+const favoritesEntry = path.join(__dirname, 'pages', 'FavoritesDashboard.jsx');
+const favoritesOutput = buildSync({
+    entryPoints: [favoritesEntry],
+    bundle: true,
+    external: ['react'],
+    format: 'cjs',
+    platform: 'node',
+    write: false
+}).outputFiles[0].text;
+const favoritesModule = new Module(favoritesEntry, module);
+favoritesModule.filename = favoritesEntry;
+favoritesModule.paths = Module._nodeModulePaths(path.dirname(favoritesEntry));
+favoritesModule._compile(favoritesOutput, favoritesEntry);
+
+const artistsEntry = path.join(__dirname, 'pages', 'ArtistsDashboard.jsx');
+const artistsOutput = buildSync({
+    entryPoints: [artistsEntry],
+    bundle: true,
+    external: ['react'],
+    format: 'cjs',
+    platform: 'node',
+    write: false
+}).outputFiles[0].text;
+const artistsModule = new Module(artistsEntry, module);
+artistsModule.filename = artistsEntry;
+artistsModule.paths = Module._nodeModulePaths(path.dirname(artistsEntry));
+artistsModule._compile(artistsOutput, artistsEntry);
 
 test('all frontend screens render from React page components', () => {
     const cases = [
@@ -182,5 +238,142 @@ test('Player library table renders tracks and selected rows through React', () =
         assert.match(markup, /<span title="90%">8A<\/span>/);
     } finally {
         delete global.localStorage;
+    }
+});
+
+test('Home dashboard renders track data safely through React', () => {
+    global.window = { t: () => null, formatBpm: () => '—', formatTime: () => '1:30' };
+    global.document = { documentElement: { lang: 'en' } };
+    try {
+        const markup = renderToStaticMarkup(React.createElement(homeModule.exports.default, {
+            data: {
+                tracks: [{
+                    id: 7,
+                    title: '<img src=x onerror=alert(1)>',
+                    artist: 'Test artist',
+                    album: 'Test album',
+                    duration: 90,
+                    createdAt: Date.now(),
+                    playCount: 2,
+                    isLiked: true,
+                    hasCover: false
+                }],
+                currentTrack: null,
+                currentTrackId: null,
+                isPlaying: false,
+                apiPort: 3000,
+                welcomeMessage: 'Welcome',
+                greeting: 'Morning'
+            }
+        }));
+        assert.match(markup, /class="home-container-premium"/);
+        assert.match(markup, /class="featured-card-premium"/);
+        assert.match(markup, /class="recent-item-premium"/);
+        assert.match(markup, /&lt;img src=x onerror=alert\(1\)&gt;/);
+        assert.doesNotMatch(markup, /<img src=x onerror=alert/);
+    } finally {
+        delete global.window;
+        delete global.document;
+    }
+});
+
+test('Albums dashboard renders its grid and detail with safely escaped metadata', () => {
+    global.window = { t: () => null, formatTime: () => '1:30' };
+    try {
+        const albumName = 'Dangerous <img src=x onerror=alert(1)>';
+        const data = {
+            tracks: [{
+                id: 8,
+                title: 'Track title',
+                artist: '<script>bad()</script>',
+                album: albumName,
+                duration: 90,
+                hasCover: false
+            }],
+            apiPort: 3000,
+            lang: 'en',
+            currentTrackId: 8,
+            isPlaying: true
+        };
+        const gridMarkup = renderToStaticMarkup(React.createElement(albumsModule.exports.default, { data }));
+        assert.match(gridMarkup, /class="albums-page"/);
+        assert.match(gridMarkup, /Dangerous &lt;img src=x onerror=alert\(1\)&gt;/);
+        assert.doesNotMatch(gridMarkup, /<img src=x onerror=alert/);
+
+        const detailMarkup = renderToStaticMarkup(React.createElement(albumsModule.exports.default, {
+            data: { ...data, detailName: albumName }
+        }));
+        assert.match(detailMarkup, /class="album-detail-page"/);
+        assert.match(detailMarkup, /class="album-track-item active"/);
+        assert.match(detailMarkup, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
+    } finally {
+        delete global.window;
+    }
+});
+
+test('Favorites dashboard renders favorites and escapes untrusted metadata', () => {
+    global.window = { t: () => null, formatTime: () => '2:00' };
+    try {
+        const markup = renderToStaticMarkup(React.createElement(favoritesModule.exports.default, {
+            data: {
+                apiPort: 3000,
+                lang: 'en',
+                tracks: [{
+                    id: 9,
+                    title: '<svg onload=alert(1)>',
+                    artist: 'Test artist',
+                    album: 'Test album',
+                    duration: 120,
+                    playCount: 4,
+                    createdAt: Date.now(),
+                    isLiked: true,
+                    hasCover: false
+                }]
+            }
+        }));
+        assert.match(markup, /class="favorites-page"/);
+        assert.match(markup, /class="favorite-highlight-card"/);
+        assert.match(markup, /class="favorite-track-row"/);
+        assert.match(markup, /&lt;svg onload=alert\(1\)&gt;/);
+        assert.doesNotMatch(markup, /<svg onload=alert/);
+    } finally {
+        delete global.window;
+    }
+});
+
+test('Artists dashboard renders searchable artist cards and safe track details', () => {
+    global.window = { t: () => null, formatTime: () => '3:00' };
+    try {
+        const artistName = '<img src=x onerror=alert(1)>';
+        const data = {
+            apiPort: 3000,
+            lang: 'en',
+            currentTrackId: 10,
+            isPlaying: true,
+            tracks: [{
+                id: 10,
+                title: '<script>bad()</script>',
+                artist: artistName,
+                album: 'Album',
+                duration: 180,
+                hasCover: false,
+                isLiked: true,
+                playCount: 2
+            }]
+        };
+        const cardsMarkup = renderToStaticMarkup(React.createElement(artistsModule.exports.default, { data }));
+        assert.match(cardsMarkup, /class="artists-page"/);
+        assert.match(cardsMarkup, /class="artist-card"/);
+        assert.match(cardsMarkup, /&lt;img src=x onerror=alert\(1\)&gt;/);
+        assert.doesNotMatch(cardsMarkup, /<img src=x onerror=alert/);
+
+        const detailMarkup = renderToStaticMarkup(React.createElement(artistsModule.exports.default, {
+            data: { ...data, detailName: artistName }
+        }));
+        assert.match(detailMarkup, /class="artist-detail-view simple-artist-view"/);
+        assert.match(detailMarkup, /class="artist-track-item active"/);
+        assert.match(detailMarkup, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
+    } finally {
+        delete global.window;
     }
 });

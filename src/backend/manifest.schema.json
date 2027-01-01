@@ -20,6 +20,7 @@
       "uniqueItems": true
     },
     "builtin": { "type": "boolean" },
+    "enabled": { "type": "boolean" },
     "settings": {
       "type": "object"
     }

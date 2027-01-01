@@ -2501,12 +2501,13 @@ async function startServer(port, userDataPath) {
     if (runningServer && runningServer.listening) return runningServer;
 
     serverUserDataPath = userDataPath;
-    initDatabase(userDataPath);
+    await initDatabase(userDataPath);
     userHistory = loadUserHistory(userDataPath);
     console.debug(` AI user history loaded: ${Object.keys(userHistory).length} tracks with interactions`);
     const pluginManager = new PluginManager({
         appRoot: path.resolve(__dirname, '../..'),
-        pluginsDir: path.join(userDataPath, 'plugins')
+        pluginsDir: path.join(userDataPath, 'plugins'),
+        database: getDb()
     });
     const pluginSettings = new PluginSettings();
     const pluginPerf = new PluginPerformanceMonitor();

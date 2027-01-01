@@ -1,10 +1,10 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import SettingsInteractions from './SettingsInteractions.jsx';
-import PluginsInteractions from './PluginsInteractions.jsx';
-import ExplorerInteractions from './ExplorerInteractions.jsx';
-import PlayerInteractions from './PlayerInteractions.jsx';
+import SettingsInteractions from './interactions/SettingsInteractions.jsx';
+import PluginsInteractions from './interactions/PluginsInteractions.jsx';
+import ExplorerInteractions from './interactions/ExplorerInteractions.jsx';
+import PlayerInteractions from './interactions/PlayerInteractions.jsx';
 
 const pageName = window.location.pathname.split('/').pop().toLowerCase();
 const pages = {

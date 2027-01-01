@@ -42,6 +42,7 @@
     "node-id3": "^0.2.9",
     "semver": "^7.8.1",
     "sharp": "^0.33.5",
+    "sql.js": "^1.13.0",
     "winston": "^3.9.0",
     "xml2js": "^0.6.2"
   },
@@ -293,5 +294,10 @@
     "asarUnpack": [
       "node_modules/@ffmpeg-installer/ffmpeg/**"
     ]
+  },
+  "allowScripts": {
+    "electron@28.3.3": true,
+    "esbuild@0.28.2": true,
+    "sharp@0.33.5": true
   }
 }

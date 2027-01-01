@@ -1,13 +1,16 @@
-// JSON-backed persistence for the local KORAI library.
+// SQLite persistence for the local KORAI library.
 // The module keeps the public API synchronous while debouncing durable writes.
 
 const fs = require('fs');
 const fsPromises = fs.promises;
 const path = require('path');
 const { normalizeSmartCriteria, resolveSmartPlaylistTracks } = require('./smartPlaylist');
+const sqliteStore = require('./sqliteStore');
 
 let dbData = null;
 let dbPath = null;
+let sqliteDb = null;
+let legacyJsonPath = null;
 let coversDir = null;
 let saveDebounceTimer = null;
 let isSaving = false;
@@ -16,7 +19,7 @@ let lastGoodSnapshotAt = 0;
 let snapshotInProgress = false;
 let databaseRevision = 0;
 
-// Keep a useful long-term listening window while bounding JSON database growth.
+// Keep a useful long-term listening window while bounding database growth.
 const MAX_PLAY_HISTORY = 50000;
 
 const defaultData = {
@@ -24,6 +27,8 @@ const defaultData = {
   playlists: [],
   play_history: [],
   likes: [],
+  user_history: {},
+  plugin_registry: null,
   settings: { isFirstLaunch: true },
   nextIds: { track: 1, playlist: 1, history: 1, like: 1 }
 };
@@ -56,6 +61,12 @@ function normalizeDatabase(data) {
     playlists: Array.isArray(source.playlists) ? source.playlists : [],
     play_history: Array.isArray(source.play_history) ? source.play_history : [],
     likes: Array.isArray(source.likes) ? source.likes : [],
+    user_history: source.user_history && typeof source.user_history === 'object' && !Array.isArray(source.user_history)
+      ? source.user_history
+      : {},
+    plugin_registry: source.plugin_registry && typeof source.plugin_registry === 'object' && !Array.isArray(source.plugin_registry)
+      ? Object.assign(Object.create(null), source.plugin_registry)
+      : null,
     settings: source.settings && typeof source.settings === 'object' && !Array.isArray(source.settings)
       ? source.settings
       : { isFirstLaunch: true },
@@ -212,7 +223,7 @@ function atomicWriteSync(targetPath, payload) {
   let fd;
   try {
     fd = fs.openSync(tempPath, 'wx');
-    fs.writeFileSync(fd, payload, 'utf8');
+    fs.writeFileSync(fd, payload);
     fs.fsyncSync(fd);
     fs.closeSync(fd);
     fd = null;
@@ -230,46 +241,88 @@ function atomicWriteSync(targetPath, payload) {
   }
 }
 
-function initDatabase(userDataPath) {
+function readLegacyDatabase() {
+  if (!legacyJsonPath || !fs.existsSync(legacyJsonPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(legacyJsonPath, 'utf8'));
+  } catch (error) {
+    const corruptPath = `${legacyJsonPath}.corrupt-${Date.now()}`;
+    try { fs.renameSync(legacyJsonPath, corruptPath); } catch {}
+    console.warn('[database] Legacy JSON data is corrupt; attempting its last-known-good snapshot:', error.message);
+    const snapshotPath = `${legacyJsonPath}.last-good`;
+    if (!fs.existsSync(snapshotPath)) return null;
+    try {
+      return JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+    } catch (snapshotError) {
+      console.error('[database] Legacy JSON recovery snapshot is also invalid:', snapshotError.message);
+      return null;
+    }
+  }
+}
+
+async function initDatabase(userDataPath) {
   if (!userDataPath) throw new Error('userDataPath is required');
 
-  dbPath = path.join(userDataPath, 'korai_data_v2.json');
+  if (sqliteDb) {
+    sqliteDb.close();
+    sqliteDb = null;
+  }
+  dbPath = path.join(userDataPath, 'korai_data_v2.sqlite');
+  legacyJsonPath = path.join(userDataPath, 'korai_data_v2.json');
   coversDir = path.join(userDataPath, 'covers');
   fs.mkdirSync(coversDir, { recursive: true });
 
-  let parsed = null;
-  let recoveredFromSnapshot = false;
+  let loadedSqlite = false;
   if (fs.existsSync(dbPath)) {
     try {
-      parsed = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+      sqliteDb = await sqliteStore.openDatabase(dbPath);
+      loadedSqlite = true;
     } catch (error) {
+      if (error.code === 'SQLITE_SCHEMA_TOO_NEW') throw error;
       const corruptPath = `${dbPath}.corrupt-${Date.now()}`;
       try { fs.renameSync(dbPath, corruptPath); } catch {}
-      console.warn('[database] Corrupt database detected; attempting last-known-good recovery:', error.message);
+      console.warn('[database] Corrupt SQLite database detected; attempting last-known-good recovery:', error.message);
       const lastGoodPath = getLastGoodPath();
       if (lastGoodPath && fs.existsSync(lastGoodPath)) {
         try {
-          parsed = JSON.parse(fs.readFileSync(lastGoodPath, 'utf8'));
-          recoveredFromSnapshot = true;
-          console.warn('[database] Recovered library from last-known-good snapshot.');
+          fs.copyFileSync(lastGoodPath, dbPath);
+          sqliteDb = await sqliteStore.openDatabase(dbPath);
+          loadedSqlite = true;
+          console.warn('[database] Recovered library from last-known-good SQLite snapshot.');
         } catch (snapshotError) {
-          console.error('[database] Last-known-good snapshot is also invalid:', snapshotError.message);
+          try { sqliteDb?.close(); } catch {}
+          sqliteDb = null;
+          console.error('[database] Last-known-good SQLite snapshot is also invalid:', snapshotError.message);
         }
       }
     }
   }
 
-  dbData = normalizeDatabase(parsed || cloneDefaultData());
-  if (!parsed || recoveredFromSnapshot || JSON.stringify(parsed) !== JSON.stringify(dbData)) saveDatabaseSync();
-  try {
-    const snapshotPath = getLastGoodPath();
-    if (snapshotPath && fs.existsSync(dbPath)) {
-      fs.copyFileSync(dbPath, snapshotPath);
-      lastGoodSnapshotAt = Date.now();
+  if (!sqliteDb) sqliteDb = await sqliteStore.openDatabase(dbPath);
+
+  if (loadedSqlite) {
+    const storedData = sqliteStore.readDatabase(sqliteDb);
+    dbData = normalizeDatabase(storedData);
+    if (JSON.stringify(storedData) !== JSON.stringify(dbData)) saveDatabaseSync();
+  } else {
+    const legacyData = readLegacyDatabase();
+    dbData = normalizeDatabase(legacyData || cloneDefaultData());
+    saveDatabaseSync();
+    if (legacyData) {
+      try {
+        const archivePath = `${legacyJsonPath}.migrated`;
+        fs.renameSync(
+          legacyJsonPath,
+          fs.existsSync(archivePath) ? `${archivePath}-${Date.now()}` : archivePath
+        );
+      } catch (error) {
+        console.warn('[database] Could not archive the migrated JSON library:', error.message);
+      }
+      console.info('[database] Migrated the existing JSON library into SQLite.');
     }
-  } catch (error) {
-    console.warn('[database] Could not initialize recovery snapshot:', error.message);
   }
+
+  snapshotLastGoodDatabaseSync();
   return dbData;
 }
 
@@ -293,7 +346,7 @@ async function snapshotLastGoodDatabase() {
 }
 
 async function saveDatabaseAsync() {
-  if (!dbPath || !dbData) return;
+  if (!dbPath || !dbData || !sqliteDb) return;
   if (isSaving) {
     saveQueued = true;
     return;
@@ -303,12 +356,13 @@ async function saveDatabaseAsync() {
   try {
     await snapshotLastGoodDatabase();
     const revision = databaseRevision;
-    const jsonContent = JSON.stringify(dbData, null, 2);
+    sqliteStore.replaceDatabase(sqliteDb, dbData);
+    const snapshot = sqliteStore.exportDatabase(sqliteDb);
     const tempPath = `${dbPath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
     let handle;
     try {
       handle = await fsPromises.open(tempPath, 'wx');
-      await handle.writeFile(jsonContent, 'utf8');
+      await handle.writeFile(snapshot);
       await handle.sync();
       await handle.close();
       handle = null;
@@ -350,7 +404,7 @@ function snapshotLastGoodDatabaseSync() {
   const tempPath = `${snapshotPath}.${process.pid}.${Date.now()}.tmp`;
   try {
     fs.copyFileSync(dbPath, tempPath, fs.constants.COPYFILE_EXCL);
-    const fd = fs.openSync(tempPath, 'r');
+    const fd = fs.openSync(tempPath, 'r+');
     try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
     fs.renameSync(tempPath, snapshotPath);
     lastGoodSnapshotAt = Date.now();
@@ -361,11 +415,11 @@ function snapshotLastGoodDatabaseSync() {
 }
 
 function saveDatabaseSync() {
-  if (!dbPath || !dbData) return;
+  if (!dbPath || !dbData || !sqliteDb) return;
   databaseRevision++;
-  const payload = JSON.stringify(dbData, null, 2);
   try {
-    atomicWriteSync(dbPath, payload);
+    sqliteStore.replaceDatabase(sqliteDb, dbData);
+    atomicWriteSync(dbPath, sqliteStore.exportDatabase(sqliteDb));
     snapshotLastGoodDatabaseSync();
   } catch (error) {
     console.error('[database] Atomic sync write failed:', error);
@@ -501,20 +555,20 @@ function restoreDatabaseBackup(backup) {
       track.hasCover = true;
     }
 
-    const serialized = JSON.stringify(restoredData, null, 2);
-    if (Buffer.byteLength(serialized, 'utf8') > MAX_BACKUP_TOTAL_BYTES) {
+    if (Buffer.byteLength(JSON.stringify(restoredData), 'utf8') > MAX_BACKUP_TOTAL_BYTES) {
       throw new Error('Restored library exceeds the 256 MiB size limit.');
     }
     snapshotLastGoodDatabaseSync();
-    const tempPath = `${dbPath}.restore-${timestamp}.tmp`;
-    fs.writeFileSync(tempPath, serialized, { encoding: 'utf8', flag: 'wx' });
+    const previousData = dbData;
     try {
-      fs.renameSync(tempPath, dbPath);
+      sqliteStore.replaceDatabase(sqliteDb, restoredData);
+      atomicWriteSync(dbPath, sqliteStore.exportDatabase(sqliteDb));
+      dbData = restoredData;
     } catch (error) {
-      try { fs.unlinkSync(tempPath); } catch {}
+      sqliteStore.replaceDatabase(sqliteDb, previousData);
       throw error;
     }
-    dbData = restoredData;
+    databaseRevision++;
     clearTimeout(saveDebounceTimer);
     for (const coverPath of oldCoverPaths) {
       if (!createdCoverPaths.includes(coverPath)) {
@@ -542,6 +596,30 @@ function getDb() {
     getAllTracks: () => [...dbData.tracks].sort((a, b) => b.createdAt - a.createdAt).map(cloneTrack),
 
     getPlayHistory: () => dbData.play_history.map(entry => ({ ...entry })),
+
+    getUserHistory: () => Object.assign(Object.create(null), dbData.user_history || {}),
+
+    getPluginRegistry: () => dbData.plugin_registry === null
+      ? null
+      : Object.assign(Object.create(null), dbData.plugin_registry),
+
+    setPluginRegistry: registry => {
+      if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
+        throw new Error('Plugin registry must be an object.');
+      }
+      dbData.plugin_registry = Object.assign(Object.create(null), registry);
+      saveDatabase();
+    },
+
+    setUserHistory: history => {
+      if (!history || typeof history !== 'object' || Array.isArray(history)) {
+        throw new Error('User history must be an object.');
+      }
+      dbData.user_history = Object.assign(Object.create(null), history);
+      saveDatabase();
+    },
+
+    flush: () => flushDatabase(),
 
     getTrackById: (id) => cloneTrack(dbData.tracks.find(track => track.id === Number(id))),
 
@@ -866,7 +944,7 @@ function getDb() {
 
 function flushDatabase() {
   // Persist any debounced write before the process exits.
-  if (!dbPath || !dbData) return;
+  if (!dbPath || !dbData || !sqliteDb) return;
   clearTimeout(saveDebounceTimer);
   saveDatabaseSync();
 }

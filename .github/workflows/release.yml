@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, for example v1.8.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare release tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - name: Check out selected source
+        uses: actions/checkout@v4
+      - name: Resolve or create release tag
+        id: resolve
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tag = context.eventName === 'workflow_dispatch'
+              ? String(((context.payload.inputs || {}).tag || '')).trim()
+              : context.ref.replace(/^refs\/tags\//, '');
+            if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag)) {
+              throw new Error(`Invalid release tag: ${tag}`);
+            }
+
+            const { owner, repo } = context.repo;
+            let exists = false;
+            try {
+              await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+              exists = true;
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            if (!exists) {
+              if (context.eventName !== 'workflow_dispatch') {
+                throw new Error(`Tag ${tag} does not exist.`);
+              }
+              const fs = require('node:fs');
+              const packagePath = `${process.env.GITHUB_WORKSPACE}/package.json`;
+              const packageVersion = JSON.parse(fs.readFileSync(packagePath, 'utf8')).version;
+              if (`v${packageVersion}` !== tag) {
+                throw new Error(`Tag ${tag} must match package.json version v${packageVersion}.`);
+              }
+              await github.rest.git.createRef({
+                owner,
+                repo,
+                ref: `refs/tags/${tag}`,
+                sha: context.sha
+              });
+              core.info(`Created ${tag} at the selected workflow commit.`);
+            }
+
+            core.setOutput('tag', tag);
+
+  build:
+    name: Build ${{ matrix.platform }} release
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            target: win
+          - os: macos-latest
+            platform: macos
+            target: mac
+          - os: ubuntu-latest
+            platform: linux
+            target: linux
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify tag matches package version
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: node -e "const expected = 'v' + require('./package.json').version; if (process.env.RELEASE_TAG !== expected) { console.error('Expected tag ' + expected + ', got ' + process.env.RELEASE_TAG); process.exit(1); }"
+      - name: Install dependencies
+        run: npm ci
+      - name: Build installer
+        run: npm run build -- --${{ matrix.target }} --publish never
+      - name: Upload release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.blockmap
+            dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Create or update release and attach installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --verify-tag \
+              --title "$RELEASE_TAG" \
+              --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" release-assets/* --clobber

@@ -2,7 +2,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const { fileURLToPath, pathToFileURL } = require('url');
 const { resolveSafePath, resolveExistingFile } = require('./securityUtils');
 
@@ -43,13 +42,12 @@ function resolvePlaylistImportPath(rawPath, baseDir = null, kind = 'audio') {
     const candidate = path.isAbsolute(normalizedPath)
         ? path.resolve(normalizedPath)
         : path.resolve(base, normalizedPath);
-    // Playlist entries may be absolute (as exported by KORAI), but the
-    // canonical target must remain inside the playlist directory or the user's
-    // home directory. Symlinks resolving outside those roots are rejected.
+    // Playlist entries may be absolute, but their canonical target must remain
+    // inside the playlist directory. Symlinks resolving outside it are rejected.
     const allowedExtensions = kind === 'playlist' ? PLAYLIST_FILE_EXTENSIONS : AUDIO_FILE_EXTENSIONS;
     return resolveExistingFile(candidate, {
         allowedExtensions,
-        allowedRoots: [...new Set([base, path.resolve(os.homedir())])]
+        allowedRoots: [base]
     });
 }
 

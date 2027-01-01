@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    branches:
+      - '**'
   pull_request:
   workflow_dispatch:
 
@@ -19,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -33,10 +35,23 @@ jobs:
       - name: Run static audit and tests
         run: npm run check
 
-  package-windows:
-    name: Package Windows app
+  package:
+    name: Package ${{ matrix.platform }} app
     needs: test
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: Windows
+            target: win
+          - os: macos-latest
+            platform: macOS
+            target: mac
+          - os: ubuntu-latest
+            platform: Linux
+            target: linux
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -47,5 +62,5 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Build unpacked Windows app
-        run: npm run build -- --win --dir
+      - name: Build unpacked ${{ matrix.platform }} app
+        run: npm run build -- --${{ matrix.target }} --dir

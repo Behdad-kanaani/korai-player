@@ -67,7 +67,14 @@ class PluginHost extends EventEmitter {
     if (!entry || !entry.enabled) throw new Error(`Plugin not found or not enabled: ${id}`);
     if (this.runningPlugins.has(id)) throw new Error(`Plugin already running: ${id}`);
 
-    if (!entry.path || !isPathInside(this.opts.pluginsDir || path.resolve(entry.path, '..'), entry.path)) {
+    const allowedPluginRoots = [
+      this.opts.pluginsDir,
+      this.opts.bundledPluginsDir
+    ].filter(Boolean);
+    if (allowedPluginRoots.length === 0) {
+      allowedPluginRoots.push(path.resolve(entry.path, '..'));
+    }
+    if (!entry.path || !allowedPluginRoots.some(root => isPathInside(root, entry.path))) {
       throw new Error(`Invalid plugin path: ${id}`);
     }
     const pluginPath = path.resolve(entry.path, entry.entry);

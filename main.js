@@ -7,6 +7,7 @@ const findFreePort = require('find-free-port');
 const { scanAudioDirectory } = require('./src/backend/folderScanner');
 const { autoUpdater } = require('electron-updater');
 const { normalizeReleaseVersion, isNewerRelease, supportsNativeUpdater } = require('./src/backend/updatePolicy');
+const { getDb } = require('./src/backend/database');
 
 // UPDATE SYSTEM IMPORTS
 
@@ -45,7 +46,6 @@ function usesNativeAutoUpdater() {
 
 function shouldAutomaticallyCheckUpdates() {
     try {
-        const { getDb } = require('./src/backend/database');
         return getDb().getSettings().autoUpdate !== false;
     } catch {
         // Settings may not be initialized during early startup; keep the default enabled.
@@ -454,14 +454,8 @@ function getTrayIconPath() {
 
 async function loadTrayLanguage() {
     try {
-        const userDataPath = app.getPath('userData');
-        const settingsPath = path.join(userDataPath, 'korai_data_v2.json');
-        if (fs.existsSync(settingsPath)) {
-            const data = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
-            if (data.settings && data.settings.savedLanguage) {
-                currentLanguage = data.settings.savedLanguage;
-            }
-        }
+        const savedLanguage = getDb().getSettings().savedLanguage;
+        if (savedLanguage === 'en' || savedLanguage === 'fa') currentLanguage = savedLanguage;
     } catch (err) {
         console.error('Could not load language setting:', err);
     }
@@ -469,14 +463,7 @@ async function loadTrayLanguage() {
 
 async function saveTrayLanguage(lang) {
     try {
-        const userDataPath = app.getPath('userData');
-        const settingsPath = path.join(userDataPath, 'korai_data_v2.json');
-        if (fs.existsSync(settingsPath)) {
-            const data = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
-            if (!data.settings) data.settings = {};
-            data.settings.savedLanguage = lang;
-            fs.writeFileSync(settingsPath, JSON.stringify(data, null, 2));
-        }
+        getDb().updateSettings({ savedLanguage: lang });
         currentLanguage = lang;
     } catch (err) {
         console.error('Could not save language setting:', err);
@@ -963,14 +950,9 @@ async function createWindow() {
                 let stayInTray = true;
                 
                 try {
-                    const userDataPath = app.getPath('userData');
-                    const settingsPath = path.join(userDataPath, 'korai_data_v2.json');
-                    
-                    if (fs.existsSync(settingsPath)) {
-                        const data = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
-                        stayInTray = data.settings?.stayInTray !== false;
-                    }
+                    stayInTray = getDb().getSettings().stayInTray !== false;
                 } catch (err) {
+                    console.warn('Could not read the close-to-tray setting:', err);
                     stayInTray = true;
                 }
                 

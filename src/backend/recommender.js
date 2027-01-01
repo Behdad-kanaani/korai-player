@@ -865,30 +865,39 @@ function updateUserHistory(userHistory, trackId, action, userDataPath) {
         }
     }
     
-    // Serialize and atomically replace snapshots. Concurrent interaction events
-    // must never race multiple writeFile calls against the same JSON file.
-    persistUserHistory(userHistory, userDataPath)
+    persistUserHistory(userHistory)
         .catch(error => console.error('Failed to save user history:', error));
     
     return history;
 }
 
 /**
- * Load user history from disk
+ * Migrate legacy user history into the primary database when necessary.
  */
 function loadUserHistory(userDataPath) {
     const fs = require('fs');
     const path = require('path');
     const historyPath = path.join(userDataPath, 'user_history.json');
-    
-    if (fs.existsSync(historyPath)) {
-        try {
-            return JSON.parse(fs.readFileSync(historyPath, 'utf8'));
-        } catch(e) {
-            return {};
+
+    const database = require('./database');
+    const storedHistory = database.getDb().getUserHistory();
+    if (Object.keys(storedHistory).length > 0) return storedHistory;
+    if (!fs.existsSync(historyPath)) return storedHistory;
+
+    try {
+        const legacyHistory = JSON.parse(fs.readFileSync(historyPath, 'utf8'));
+        if (!legacyHistory || typeof legacyHistory !== 'object' || Array.isArray(legacyHistory)) {
+            throw new Error('Legacy user history must contain an object.');
         }
+        database.getDb().setUserHistory(legacyHistory);
+        database.flushDatabase();
+        fs.renameSync(historyPath, `${historyPath}.migrated`);
+        console.info('[database] Migrated recommendation history from JSON into SQLite.');
+        return database.getDb().getUserHistory();
+    } catch (error) {
+        console.warn('[database] Could not migrate legacy recommendation history:', error.message);
+        return database.getDb().getUserHistory();
     }
-    return {};
 }
 
 /**

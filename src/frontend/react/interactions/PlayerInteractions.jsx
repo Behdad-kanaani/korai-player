@@ -1,7 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { PlayerPage } from './Pages.jsx';
+import { PlayerPage } from '../pages/PlayerPage.jsx';
+import HomeDashboard from '../pages/HomeDashboard.jsx';
+import AlbumsDashboard from '../pages/AlbumsDashboard.jsx';
+import FavoritesDashboard from '../pages/FavoritesDashboard.jsx';
+import ArtistsDashboard from '../pages/ArtistsDashboard.jsx';
 
 export function LibraryTable({ data, selectedIds, onSelectionChange }) {
     const [visibleCount, setVisibleCount] = useState(100);
@@ -259,8 +263,10 @@ export function LibraryTable({ data, selectedIds, onSelectionChange }) {
 }
 
 function LibrarySectionBridge() {
-    const [data, setData] = useState(null);
+    const [view, setView] = useState(null);
     const [selectedIds, setSelectedIds] = useState([]);
+    const viewRef = useRef(view);
+    viewRef.current = view;
     useLayoutEffect(() => {
         const container = document.getElementById('dynamicSectionContainer');
         if (!container) return undefined;
@@ -272,34 +278,154 @@ function LibrarySectionBridge() {
                     ownsSection = true;
                 }
                 flushSync(() => {
-                    setData(nextData);
+                    setView({ type: 'library', data: nextData });
                     setSelectedIds(nextData.selectedIds || []);
                 });
             },
+            renderHome(nextData) {
+                if (!ownsSection) {
+                    container.replaceChildren();
+                    ownsSection = true;
+                }
+                flushSync(() => setView({ type: 'home', data: nextData }));
+            },
+            renderAlbums(detailName = null) {
+                if (!ownsSection) {
+                    container.replaceChildren();
+                    ownsSection = true;
+                }
+                flushSync(() => setView({
+                    type: 'albums',
+                    data: {
+                        tracks: [...(window.tracks || [])],
+                        apiPort: window.apiPort,
+                        lang: document.documentElement.lang,
+                        currentTrackId: window.currentTrackId,
+                        isPlaying: window.isPlaying,
+                        detailName
+                    }
+                }));
+            },
+            showAlbumDetail(name) {
+                if (!ownsSection) {
+                    this.renderAlbums(name);
+                    return;
+                }
+                setView(current => current?.type === 'albums'
+                    ? {
+                        ...current,
+                        data: {
+                            ...current.data,
+                            tracks: [...(window.tracks || [])],
+                            apiPort: window.apiPort,
+                            lang: document.documentElement.lang,
+                            currentTrackId: window.currentTrackId,
+                            isPlaying: window.isPlaying,
+                            detailName: name
+                        }
+                    }
+                    : current);
+            },
+            renderFavorites() {
+                if (!ownsSection) {
+                    container.replaceChildren();
+                    ownsSection = true;
+                }
+                flushSync(() => setView({
+                    type: 'favorites',
+                    data: {
+                        tracks: [...(window.tracks || [])],
+                        apiPort: window.apiPort,
+                        lang: document.documentElement.lang
+                    }
+                }));
+            },
+            renderArtists(detailName = null) {
+                if (!ownsSection) {
+                    container.replaceChildren();
+                    ownsSection = true;
+                }
+                flushSync(() => setView({
+                    type: 'artists',
+                    data: {
+                        tracks: [...(window.tracks || [])],
+                        apiPort: window.apiPort,
+                        lang: document.documentElement.lang,
+                        currentTrackId: window.currentTrackId,
+                        isPlaying: window.isPlaying,
+                        detailName
+                    }
+                }));
+            },
+            showArtistDetail(name) {
+                if (!ownsSection) {
+                    this.renderArtists(name);
+                    return;
+                }
+                setView(current => current?.type === 'artists'
+                    ? {
+                        ...current,
+                        data: {
+                            ...current.data,
+                            tracks: [...(window.tracks || [])],
+                            apiPort: window.apiPort,
+                            lang: document.documentElement.lang,
+                            currentTrackId: window.currentTrackId,
+                            isPlaying: window.isPlaying,
+                            detailName: name
+                        }
+                    }
+                    : current);
+            },
             releaseSection() {
                 if (!ownsSection) return;
-                flushSync(() => setData(null));
+                flushSync(() => setView(null));
                 ownsSection = false;
             },
             updateSelection(nextIds) {
-                if (!ownsSection) return;
+                if (!ownsSection || viewRef.current?.type !== 'library') return;
                 setSelectedIds(nextIds);
             },
-            updatePlayback(trackId, playing) {
+            updatePlayback(trackId, playing, track) {
                 if (!ownsSection) return;
-                setData(current => current ? { ...current, currentTrackId: trackId, isPlaying: playing } : current);
+                setView(current => {
+                    if (!current) return current;
+                    if (current.type === 'library') {
+                        return { ...current, data: { ...current.data, currentTrackId: trackId, isPlaying: playing } };
+                    }
+                    if (current.type === 'albums') {
+                        return { ...current, data: { ...current.data, currentTrackId: trackId, isPlaying: playing } };
+                    }
+                    return {
+                        ...current,
+                        data: { ...current.data, currentTrackId: trackId, currentTrack: track, isPlaying: playing }
+                    };
+                });
+            },
+            updateConnection(connected) {
+                if (!ownsSection) return;
+                setView(current => current?.type === 'home'
+                    ? { ...current, data: { ...current.data, connectionStatus: connected } }
+                    : current);
             }
         };
+        const handleHomeRequest = event => api.renderHome(event.detail);
+        window.addEventListener('korai:render-home', handleHomeRequest);
         window.KoraiPlayerReact = api;
         return () => {
+            window.removeEventListener('korai:render-home', handleHomeRequest);
             if (window.KoraiPlayerReact === api) delete window.KoraiPlayerReact;
         };
     }, []);
 
-    if (!data) return null;
+    if (view?.type === 'home') return <HomeDashboard data={view.data} />;
+    if (view?.type === 'albums') return <AlbumsDashboard data={view.data} />;
+    if (view?.type === 'favorites') return <FavoritesDashboard data={view.data} />;
+    if (view?.type === 'artists') return <ArtistsDashboard data={view.data} />;
+    if (view?.type !== 'library') return null;
     return (
         <LibraryTable
-            data={data}
+            data={view.data}
             selectedIds={selectedIds}
             onSelectionChange={ids => {
                 setSelectedIds(ids);

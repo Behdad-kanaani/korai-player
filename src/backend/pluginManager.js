@@ -16,6 +16,7 @@ class PluginManager {
     this.pluginsDir = opts.pluginsDir || path.join(this.appRoot, 'plugins');
     this.bundledPluginsDir = opts.bundledPluginsDir || path.join(this.appRoot, 'plugins');
     this.registryFile = path.join(this.pluginsDir, 'plugins.json');
+    this.database = opts.database || null;
     this.schemaPath = path.join(__dirname, 'manifest.schema.json');
     this.ensurePluginsDir();
     this.registry = Object.create(null);
@@ -45,11 +46,15 @@ class PluginManager {
   }
 
   loadRegistry() {
-    let registry = {};
-    try {
-      const data = JSON.parse(fs.readFileSync(this.registryFile, 'utf8'));
-      if (data && typeof data === 'object' && !Array.isArray(data)) registry = data;
-    } catch {}
+    let registry = this.database?.getPluginRegistry();
+    const migrateLegacyRegistry = Boolean(this.database && registry === null);
+    if (registry === null || !this.database) {
+      registry = {};
+      try {
+        const data = JSON.parse(fs.readFileSync(this.registryFile, 'utf8'));
+        if (data && typeof data === 'object' && !Array.isArray(data)) registry = data;
+      } catch {}
+    }
 
     this.registry = Object.create(null);
     for (const [id, raw] of Object.entries(registry)) {
@@ -88,10 +93,30 @@ class PluginManager {
         console.warn(`[plugins] Plugin discovery failed in ${sourceDir}:`, error.message);
       }
     }
-    if (changed) this.saveRegistry();
+    if (changed || migrateLegacyRegistry) {
+      this.saveRegistry();
+      if (migrateLegacyRegistry) {
+        this.database.flush();
+        if (fs.existsSync(this.registryFile)) {
+          try {
+            const archivePath = `${this.registryFile}.migrated`;
+            fs.renameSync(
+              this.registryFile,
+              fs.existsSync(archivePath) ? `${archivePath}-${Date.now()}` : archivePath
+            );
+          } catch (error) {
+            console.warn('[plugins] Could not archive the migrated JSON registry:', error.message);
+          }
+        }
+      }
+    }
   }
 
   saveRegistry() {
+    if (this.database) {
+      this.database.setPluginRegistry(this.registry);
+      return;
+    }
     const tempPath = `${this.registryFile}.tmp`;
     fs.mkdirSync(this.pluginsDir, { recursive: true });
     try {

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ExplorerPage } from './Pages.jsx';
+import { ExplorerPage } from '../pages/ExplorerPage.jsx';
 
 const STORAGE_LIKED_IDS = 'korai_explorer_likes';
 const STORAGE_LIKED_ITEMS = 'korai_liked_items';

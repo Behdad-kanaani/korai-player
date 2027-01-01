@@ -4,7 +4,7 @@
 
 # KORAI Player
 
-### v1.7.0 · Local-first desktop music player
+### v1.8.0 · Local-first desktop music player
 
 **A better way to enjoy the music you already own.**
 
@@ -45,9 +45,9 @@ KORAI gives that collection a dedicated home. Browse music by track, album, or a
 
 KORAI is **local-first**. Core playback does not require an account or subscription, and the application is designed around music you already have. Optional online features are available separately when you choose to use them.
 
-Version **1.7.0** adds a shared master audio engine, customizable sound profiles, device-specific profile switching, live DSP feedback, and improvements to playback behavior, file opening, persistence, and packaged builds.
+Version **1.8.0** adds the latest playback, UI, library, plugin, and reliability improvements, while continuing the shared master audio engine and customizable sound profiles.
 
-## What's new in v1.7.0
+## What's new in v1.8.0
 
 ### Audio engine and sound profiles
 
@@ -194,7 +194,8 @@ KORAI is built for people who want to manage their music without making a stream
 - Core local playback does not require an account.
 - Core player use does not require a subscription.
 - Your own music files remain the foundation of the library.
-- Library data, playlists, favorites, listening history, settings, and recommendation signals are designed around local application data.
+- The library, playlists, favorites, listening history, database settings, and recommendation signals are stored locally in a SQLite database (`korai_data_v2.sqlite`).
+- Existing `korai_data_v2.json`, `user_history.json`, and the user plugin `plugins.json` registry are migrated automatically and archived after successful migration.
 - Online discovery and remote plugin-catalog features are separate from essential local playback.
 
 Some optional features use network access when enabled. Local-first does not mean every feature is offline, and users should review the behavior of any plugins or online integrations they choose to use.
@@ -335,6 +336,17 @@ npm run plugin
 ```bash
 npm run dist:win
 ```
+
+### Publish a release
+
+Push a version tag matching `package.json` to build Windows, macOS, and Linux installers and attach them to a GitHub Release:
+
+```bash
+git tag v1.8.0
+git push origin v1.8.0
+```
+
+Or use the GitHub Actions **Release** workflow: click **Run workflow**, choose the source branch, and enter a tag such as `v1.8.0`. If the tag does not exist, the workflow creates it at that branch's current commit; the tag must match the `package.json` version. Existing tags are built from their tagged commit.
 
 ### Create a plugin
 

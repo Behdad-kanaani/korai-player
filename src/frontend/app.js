@@ -115,6 +115,7 @@ window.eqFilters = eqFilters;
 window.gainNode = gainNode;
 window.audioElement = audioElement;
 window.currentTrackId = currentTrackId;
+window.apiPort = apiPort;
 window.isPlaying = isPlaying;
 window.setPlayState = setPlayState;
 window.showNotification = showNotification;
@@ -795,18 +796,8 @@ function translatePage() {
 // Player connection status helpers
 window.playerConnectionState = null;
 window.updatePlayerConnectionUI = function(connected) {
-    const el = document.getElementById('playerConnectionStatus');
     window.playerConnectionState = !!connected;
-    if (!el) return;
-    if (connected) {
-        el.textContent = t('playerConnected');
-        el.classList.remove('disconnected');
-        el.classList.add('connected');
-    } else {
-        el.textContent = t('playerDisconnected');
-        el.classList.remove('connected');
-        el.classList.add('disconnected');
-    }
+    window.KoraiPlayerReact?.updateConnection(Boolean(connected));
 };
 
 window.checkPlayerConnection = async function() {
@@ -822,145 +813,19 @@ window.checkPlayerConnection = async function() {
 
 // ===== Albums Functions =====
 
-// Render albums grid view
 function renderAlbums() {
-    const mainSection = document.getElementById('dynamicSectionContainer');
-    if (!mainSection) return;
-
-    if (tracks.length === 0) {
-        mainSection.innerHTML = `<div class="empty-state-premium"><i class="fa-solid fa-cubes"></i><h3>${t('emptyAlbumsState') || 'No Albums Found'}</h3><p>${t('emptyAlbumsDesc') || 'Add music to see your albums.'}</p><button class="import-hero-btn" onclick="handleImport()"><i class="fa-solid fa-plus"></i><span>${currentLanguage === 'fa' ? 'افزودن موسیقی' : 'Import music'}</span></button></div>`;
-        return;
-    }
-
-    const albumsMap = new Map();
-    tracks.forEach(track => {
-        const albumName = String(track.album || 'Unknown Album').trim() || 'Unknown Album';
-        const artistName = String(track.artist || 'Unknown Artist').trim() || 'Unknown Artist';
-        if (!albumsMap.has(albumName)) albumsMap.set(albumName, { name: albumName, artist: artistName, tracks: [], coverUrl: null });
-        const album = albumsMap.get(albumName);
-        album.tracks.push(track);
-        if (!album.coverUrl && track.hasCover) album.coverUrl = `http://127.0.0.1:${apiPort}/api/tracks/${track.id}/cover`;
-    });
-
-    const albums = Array.from(albumsMap.values()).sort((a, b) => a.name.localeCompare(b.name, currentLanguage === 'fa' ? 'fa' : 'en', { sensitivity: 'base' }));
-
-    mainSection.innerHTML = `
-        <div class="albums-page">
-            <div class="albums-page-head">
-                <div><h2>${t('albumsTitle') || 'Albums'}</h2><p>${albums.length} ${currentLanguage === 'fa' ? 'آلبوم از' : 'albums from'} ${tracks.length} ${t('tracksCount') || 'tracks'}</p></div>
-                <div class="album-summary">
-                    <span class="album-summary-chip"><i class="fa-solid fa-layer-group"></i><strong>${albums.length}</strong> ${currentLanguage === 'fa' ? 'آلبوم' : 'albums'}</span>
-                    <span class="album-summary-chip"><i class="fa-solid fa-music"></i><strong>${tracks.length}</strong> ${currentLanguage === 'fa' ? 'آهنگ' : 'tracks'}</span>
-                </div>
-            </div>
-            <div class="albums-grid" id="albumsGrid"></div>
-            <div class="albums-more-row" id="albumsMoreRow"><button class="albums-page-btn" id="loadMoreAlbumsBtn"></button></div>
-        </div>`;
-
-    const grid = document.getElementById('albumsGrid');
-    const moreRow = document.getElementById('albumsMoreRow');
-    const moreBtn = document.getElementById('loadMoreAlbumsBtn');
-    if (!grid || !moreBtn) return;
-
-    const chunkSize = 20;
-    let visible = Math.min(chunkSize, albums.length);
-
-    const renderChunk = () => {
-        grid.innerHTML = albums.slice(0, visible).map(album => {
-            const coverHtml = album.coverUrl
-                ? `<img src="${album.coverUrl}" alt="${escapeHtml(album.name)}" loading="lazy">`
-                : `<i class="fa-solid fa-cubes"></i>`;
-            return `
-                <article class="album-card" data-album-name="${escapeHtml(album.name)}">
-                    <div class="album-cover-wrap">
-                        <div class="album-cover">${coverHtml}</div>
-                        <span class="album-card-ghost">${album.tracks.length} ${currentLanguage === 'fa' ? 'تراک' : 'tracks'}</span>
-                        <span class="album-card-play" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
-                    </div>
-                    <div class="album-card-info">
-                        <div class="album-name truncate-text">${escapeHtml(album.name)}</div>
-                        <div class="album-artist">${escapeHtml(album.artist)}</div>
-                        <div class="album-tracks-count">${album.tracks.length} ${t('tracksCount') || 'tracks'}</div>
-                    </div>
-                </article>`;
-        }).join('');
-
-        grid.querySelectorAll('.album-card').forEach(card => {
-            card.addEventListener('click', () => showAlbumDetail(card.dataset.albumName || 'Unknown Album'));
-            card.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    showAlbumDetail(card.dataset.albumName || 'Unknown Album');
-                }
-            });
-            card.setAttribute('tabindex', '0');
-            card.setAttribute('role', 'button');
-        });
-
-        if (visible < albums.length) {
-            moreRow.style.display = 'flex';
-            moreBtn.innerHTML = `<i class="fa-solid fa-chevron-down"></i> ${currentLanguage === 'fa' ? `نمایش ${Math.min(chunkSize, albums.length - visible)} آلبوم دیگر` : `Show ${Math.min(chunkSize, albums.length - visible)} more`}`;
-        } else {
-            moreRow.style.display = 'none';
-        }
-    };
-
-    moreBtn.onclick = () => { visible = Math.min(albums.length, visible + chunkSize); renderChunk(); };
-    renderChunk();
+    window.KoraiPlayerReact?.renderAlbums();
 }
 
-// Show all tracks of a selected album
 function showAlbumDetail(albumName) {
-    const albumTracks = tracks.filter(track => (track.album || 'Unknown Album') === albumName);
-    if (albumTracks.length === 0) return;
-
-    const mainSection = document.getElementById('dynamicSectionContainer');
-    if (!mainSection) return;
-
-    const albumCover = albumTracks.find(track => track.hasCover)
-        ? `http://127.0.0.1:${apiPort}/api/tracks/${albumTracks.find(track => track.hasCover).id}/cover`
-        : null;
-
-    const listHtml = albumTracks.map((track, index) => {
-        const isActive = currentTrackId === track.id;
-        const indexText = isActive && isPlaying ? '<i class="fa-solid fa-pause"></i>' : String(index + 1);
-        return `<li class="album-track-item ${isActive ? 'active' : ''}" data-track-id="${track.id}" data-track-index="${index}">
-            <span class="track-index">${indexText}</span>
-            <span class="track-title">${escapeHtml(track.title || 'Untitled')}</span>
-            <span class="track-duration">${formatTime(track.duration)}</span>
-        </li>`;
-    }).join('');
-
-    mainSection.innerHTML = `
-        <div class="album-detail-page">
-            <div class="album-detail-toolbar"><button class="back-to-albums-btn"><i class="fa-solid fa-arrow-left"></i> ${t('backToAlbums') || 'Back to Albums'}</button></div>
-            <section class="album-detail-header">
-                <div class="album-detail-cover">${albumCover ? `<img src="${albumCover}" alt="${escapeHtml(albumName)}">` : '<i class="fa-solid fa-cubes"></i>'}</div>
-                <div class="album-detail-info">
-                    <span class="album-detail-kicker">ALBUM</span>
-                    <h2>${escapeHtml(albumName)}</h2>
-                    <p>${escapeHtml(albumTracks[0]?.artist || 'Unknown Artist')} · ${albumTracks.length} ${t('tracksCount') || 'tracks'}</p>
-                    <button class="play-album-btn"><i class="fa-solid fa-play"></i> ${t('playAlbum') || 'Play All'}</button>
-                </div>
-            </section>
-            <section class="album-tracks-list"><ul class="album-track-list">${listHtml}</ul></section>
-        </div>`;
-
-    const backBtn = mainSection.querySelector('.back-to-albums-btn');
-    if (backBtn) backBtn.addEventListener('click', renderAlbums);
-    mainSection.querySelectorAll('.album-track-item').forEach(item => {
-        item.addEventListener('click', () => {
-            const id = Number(item.dataset.trackId);
-            if (Number.isFinite(id)) playTrack(id, 'album', albumName, albumTracks);
-        });
-    });
-    const playAlbumBtn = mainSection.querySelector('.play-album-btn');
-    if (playAlbumBtn) playAlbumBtn.addEventListener('click', () => playAlbum(albumName));
+    window.KoraiPlayerReact?.showAlbumDetail(albumName);
 }
 
 // Play entire album starting from first track
 function playAlbum(albumName) {
-    const albumTracks = tracks.filter(track => (track.album || 'Unknown Album') === albumName);
+    const albumTracks = tracks.filter(track =>
+        (String(track.album || 'Unknown Album').trim() || 'Unknown Album') === albumName
+    );
     if (albumTracks.length === 0) return;
     playTrack(albumTracks[0].id, 'album', albumName, albumTracks);
     showNotification(`${t('playingAlbum') || 'Playing'} ${albumName} (${albumTracks.length} ${t('tracks') || 'tracks'})`, 'success');
@@ -1009,9 +874,9 @@ function dispatchReactPlayerState() {
     const coverUrl = currentTrack?.hasCover
         ? `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(currentTrack.id)}/cover`
         : null;
-    window.dispatchEvent(new CustomEvent('korai:player-state', {
-        detail: { track: currentTrack, coverUrl, isPlaying }
-    }));
+    const detail = { track: currentTrack, coverUrl, isPlaying };
+    window.dispatchEvent(new CustomEvent('korai:player-state', { detail }));
+    window.KoraiPlayerReact?.updatePlayback(currentTrackId, isPlaying, currentTrack);
 }
 
 function setPlayState(playing) {
@@ -3559,6 +3424,7 @@ async function waitForAPI() {
                 const port = await window.electronAPI.getServerPort();
                 if (port && await isKoraiApiPort(port)) {
                     apiPort = Number(port);
+                    window.apiPort = apiPort;
                     console.debug('KORAI API connected on port:', apiPort);
                     return true;
                 }
@@ -3574,12 +3440,14 @@ async function waitForAPI() {
     for (let port = 3000; port <= 3100; port += 1) {
         if (await isKoraiApiPort(port)) {
             apiPort = port;
+            window.apiPort = apiPort;
             console.debug('KORAI API discovered on port:', apiPort);
             return true;
         }
     }
 
     apiPort = null;
+    window.apiPort = null;
     console.error('KORAI local API could not be found. Imports are disabled until the connection is restored.');
     return false;
 }
@@ -3666,7 +3534,9 @@ async function importAudioFilesInBatches(filePaths, onProgress = () => {}) {
 }
 
 function renderActiveTrackSurface() {
-    if (currentActiveSection !== 'library') window.KoraiPlayerReact?.releaseSection();
+    if (!['home', 'library', 'albums', 'favorites', 'artists'].includes(currentActiveSection)) {
+        window.KoraiPlayerReact?.releaseSection();
+    }
     switch (currentActiveSection) {
         case 'home':
             window.renderHome?.();
@@ -4825,7 +4695,6 @@ async function tryAutoPlayTrack(trackId, attempts = 5) {
 
 function updatePlayerUI() {
     dispatchReactPlayerState();
-    window.KoraiPlayerReact?.updatePlayback(currentTrackId, isPlaying);
     if (!currentTrack) {
         syncWithMiniPlayerWidget();
         syncTrayPlaybackState();
@@ -4900,45 +4769,8 @@ function updatePlayerUI() {
         specsEl.innerText = `${codec} • ${kbps} • ${hz}`;
     }
 
-    // Keep the premium Home hero synchronized with the active playback state.
-    try {
-        const heroCover = document.querySelector('.hero-art-cover');
-        const heroMeta = document.querySelector('.hero-now-playing-meta');
-        if (heroCover) {
-            heroCover.classList.toggle('playing', !!isPlaying);
-            const heroCoverUrl = currentTrack && currentTrack.hasCover ? `http://127.0.0.1:${apiPort}/api/tracks/${currentTrack.id}/cover` : null;
-            heroCover.innerHTML = `${heroCoverUrl ? `<img src="${heroCoverUrl}" alt="${escapeHtml(currentTrack?.title || 'Now Playing')}" onerror="this.remove(); this.parentElement.classList.add('image-failed')">` : ''}<div class="fallback-icon hero-art-fallback"><i class="fa-solid fa-music"></i></div><div class="hero-art-status">${isPlaying ? '<span class="status-dot"></span> Playing' : 'Ready'}</div>`;
-        }
-        if (heroMeta) {
-            heroMeta.innerHTML = `
-                <span class="hero-now-playing-eyebrow">NOW PLAYING</span>
-                <strong>${escapeHtml(currentTrack?.title || 'Nothing playing')}</strong>
-                <span>${escapeHtml(currentTrack?.artist || 'Choose a track from your library')}</span>
-            `;
-        }
-    } catch (e) {
-        // Home hero updates are non-critical to playback.
-    }
-
-    // Update hero primary button icon/text state
-    try {
-        const heroBtn = document.getElementById('heroPrimaryBtn') || document.querySelector('.hero-cta-primary');
-        if (heroBtn) {
-            const icon = heroBtn.querySelector('i');
-            const textNode = heroBtn.querySelector('span');
-            if (isPlaying) {
-                if (icon) icon.className = 'fa-solid fa-pause';
-                if (textNode) textNode.innerText = t('playPause') || 'Pause';
-                else if (heroBtn.innerText && !textNode) heroBtn.innerHTML = '<i class="fa-solid fa-pause"></i> ' + (t('playPause') || 'Pause');
-            } else {
-                if (icon) icon.className = 'fa-solid fa-play';
-                if (textNode) textNode.innerText = t('playPause') || 'Play';
-                else if (heroBtn.innerText && !textNode) heroBtn.innerHTML = '<i class="fa-solid fa-play"></i> ' + (t('playPause') || 'Play');
-            }
-        }
-    } catch (e) {}
-    
     document.querySelectorAll('.track-row, .spotify-music-card').forEach(el => {
+        if (el.closest('#libraryTableBody')) return;
         const idAttr = parseInt(el.dataset.trackId);
         if (idAttr === currentTrackId) {
             el.classList.add('active');
@@ -5240,113 +5072,7 @@ window.scanDuplicateLibrary = async function() {
 // =============================================================================
 
 function renderFavorites() {
-    const mainSection = document.getElementById('dynamicSectionContainer');
-    if (!mainSection) return;
-    const likedTracks = tracks.filter(track => track.isLiked);
-    if (likedTracks.length === 0) {
-        mainSection.innerHTML = `
-            <div class="favorites-empty-state">
-                <span class="favorites-empty-icon"><i class="fa-solid fa-heart"></i></span>
-                <span class="favorites-eyebrow">${t('favoritesCollection')}</span>
-                <h2>${t('emptyFavs')}</h2>
-                <p>${t('emptyFavsDesc')}</p>
-                <button type="button" class="favorites-empty-btn" onclick="switchSection('library')">
-                    <i class="fa-solid fa-music"></i>${t('browseLibrary')}
-                </button>
-            </div>`;
-        return;
-    }
-
-    const totalLikes = likedTracks.length;
-    const totalPlays = likedTracks.reduce((sum, track) => sum + (Number(track.playCount) || 0), 0);
-    const topLiked = [...likedTracks].sort((a, b) => (b.playCount || 0) - (a.playCount || 0))[0];
-    const recentLiked = [...likedTracks].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    const coverUrl = track => track.hasCover
-        ? `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(track.id)}/cover`
-        : null;
-    const coverMarkup = (track, className) => {
-        const url = coverUrl(track);
-        return `<span class="${className}">${url
-            ? `<img src="${url}" alt="" loading="lazy">`
-            : '<i class="fa-solid fa-music" aria-hidden="true"></i>'}</span>`;
-    };
-    const topCards = [...likedTracks]
-        .sort((a, b) => (b.playCount || 0) - (a.playCount || 0))
-        .slice(0, 3)
-        .map((track, index) => `
-            <article class="favorite-highlight-card" data-track-id="${escapeHtml(String(track.id))}">
-                <span class="favorite-highlight-rank">0${index + 1}</span>
-                ${coverMarkup(track, 'favorite-highlight-cover')}
-                <span class="favorite-highlight-copy">
-                    <strong title="${escapeHtml(track.title || t('untitled'))}">${escapeHtml(track.title || t('untitled'))}</strong>
-                    <small>${escapeHtml(track.artist || t('unknownArtist'))}</small>
-                </span>
-                <button type="button" class="favorite-play-btn" data-favorite-play="${escapeHtml(String(track.id))}" aria-label="${t('playTrackAction')}" title="${t('playTrackAction')}"><i class="fa-solid fa-play"></i></button>
-            </article>
-        `).join('');
-    const trackRows = recentLiked.map((track, index) => `
-        <article class="favorite-track-row" data-track-id="${escapeHtml(String(track.id))}">
-            <span class="favorite-track-index">${String(index + 1).padStart(2, '0')}</span>
-            ${coverMarkup(track, 'favorite-track-cover')}
-            <span class="favorite-track-copy">
-                <strong title="${escapeHtml(track.title || t('untitled'))}">${escapeHtml(track.title || t('untitled'))}</strong>
-                <small>${escapeHtml(track.artist || t('unknownArtist'))}</small>
-            </span>
-            <span class="favorite-track-album" title="${escapeHtml(track.album || t('unknownAlbum'))}">${escapeHtml(track.album || t('unknownAlbum'))}</span>
-            <span class="favorite-track-plays">${Number(track.playCount) || 0} ${t('plays')}</span>
-            <span class="favorite-track-duration">${formatTime(track.duration)}</span>
-            <button type="button" class="favorite-remove-btn" data-favorite-toggle="${escapeHtml(String(track.id))}" aria-label="${t('removeFavorite')}" title="${t('removeFavorite')}"><i class="fa-solid fa-heart"></i></button>
-        </article>
-    `).join('');
-    const displayCount = value => (Number(value) || 0).toLocaleString(currentLanguage === 'fa' ? 'fa-IR' : 'en-US');
-
-    mainSection.innerHTML = `
-        <div class="favorites-page">
-            <header class="favorites-hero">
-                <div class="favorites-cover-stack" aria-hidden="true">
-                    ${[...likedTracks].slice(0, 3).map(track => {
-                        const url = coverUrl(track);
-                        return `<span>${url ? `<img src="${url}" alt="" loading="lazy">` : '<i class="fa-solid fa-music"></i>'}</span>`;
-                    }).join('')}
-                    <span class="favorites-cover-heart"><i class="fa-solid fa-heart"></i></span>
-                </div>
-                <div class="favorites-hero-copy">
-                    <span class="favorites-eyebrow">${t('favoritesCollection')}</span>
-                    <h1>${t('navFavText')}</h1>
-                    <p>${t('favoritesDescription')}</p>
-                    <span class="favorites-hero-count">${displayCount(totalLikes)} ${t('tracks')} <i></i> ${displayCount(totalPlays)} ${t('plays')}</span>
-                </div>
-                <button type="button" class="favorites-play-all" onclick="playTracksFromList('favorites')"><i class="fa-solid fa-play"></i>${t('playAll')}</button>
-            </header>
-
-            <section class="favorites-metrics" aria-label="${t('navFavText')}">
-                <div><span class="favorites-metric-icon"><i class="fa-solid fa-heart"></i></span><span><strong>${displayCount(totalLikes)}</strong><small>${t('likedTracks')}</small></span></div>
-                <div><span class="favorites-metric-icon"><i class="fa-solid fa-headphones"></i></span><span><strong>${displayCount(totalPlays)}</strong><small>${t('totalPlays')}</small></span></div>
-                <div><span class="favorites-metric-icon"><i class="fa-solid fa-clock-rotate-left"></i></span><span><strong>${displayCount(recentLiked.length)}</strong><small>${t('recentlyAdded')}</small></span></div>
-            </section>
-
-            <section class="favorites-highlights">
-                <div class="favorites-section-heading"><div><span>${t('favoritesCollection')}</span><h2>${t('topLiked')}</h2></div><span class="favorites-section-count">${displayCount(totalLikes)}</span></div>
-                <div class="favorite-highlight-grid">${topCards}</div>
-            </section>
-
-            <section class="favorites-library">
-                <div class="favorites-section-heading"><div><span>${t('navFavText')}</span><h2>${t('recentlyAdded')}</h2></div><span class="favorites-section-count">${displayCount(totalLikes)} ${t('tracks')}</span></div>
-                <div class="favorite-track-list">
-                    <div class="favorite-track-header" role="row">
-                        <span class="favorite-header-index" role="columnheader">#</span>
-                        <span class="favorite-header-cover" aria-hidden="true"></span>
-                        <span class="favorite-header-title" role="columnheader">${t('trackTitle')}</span>
-                        <span class="favorite-header-album" role="columnheader">${t('album')}</span>
-                        <span class="favorite-header-plays" role="columnheader">${t('totalPlays')}</span>
-                        <span class="favorite-header-duration" role="columnheader"><i class="fa-regular fa-clock"></i></span>
-                        <span class="favorite-header-action" aria-hidden="true"></span>
-                    </div>
-                    ${trackRows}
-                </div>
-            </section>
-        </div>
-    `;
+    window.KoraiPlayerReact?.renderFavorites();
 }
 
 // =============================================================================
@@ -5549,148 +5275,11 @@ async function renderStats() {
 // =============================================================================
 
 function renderArtists() {
-    const mainSection = document.getElementById('dynamicSectionContainer');
-    if (!mainSection) return;
-    if (tracks.length === 0) {
-        mainSection.innerHTML = `<div class="empty-state-premium"><i class="fa-solid fa-microphone-lines"></i><h3>${t('emptyArtistsState')}</h3><p>${t('emptyArtistsDesc')}</p><button class="import-hero-btn" onclick="handleImport()"><i class="fa-solid fa-plus"></i><span>${t('browseLibrary')}</span></button></div>`;
-        return;
-    }
-    const artistsMap = new Map();
-    tracks.forEach(track => {
-        const artistName = String(track.artist || '').trim() || t('unknownArtist');
-        const key = artistName.toLocaleLowerCase(currentLanguage === 'fa' ? 'fa' : 'en');
-        if (!artistsMap.has(key)) artistsMap.set(key, { name: artistName, tracks: [], albums: new Set(), coverTrack: null });
-        const artist = artistsMap.get(key);
-        artist.tracks.push(track);
-        if (track.album) artist.albums.add(String(track.album).trim());
-        if (!artist.coverTrack && track.hasCover) artist.coverTrack = track;
-    });
-    const artists = Array.from(artistsMap.values()).sort((a, b) => a.name.localeCompare(b.name, currentLanguage === 'fa' ? 'fa' : 'en', { sensitivity: 'base' }));
-    const totalArtistPlays = artist => artist.tracks.reduce((sum, track) => sum + (Number(track.playCount) || 0), 0);
-    const artistCards = artists.map((artist, index) => {
-        const coverUrl = artist.coverTrack
-            ? `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(artist.coverTrack.id)}/cover`
-            : null;
-        const plays = totalArtistPlays(artist);
-        const albumCount = artist.albums.size;
-    const likedCount = artist.tracks.filter(track => track.isLiked).length;
-    return `
-        <article class="artist-card" data-artist-name="${escapeHtml(artist.name)}" tabindex="0" role="button" aria-label="${escapeHtml(artist.name)} · ${artist.tracks.length} ${t('tracks')}">
-                <div class="artist-card-art artist-art-tone-${index % 5}">
-                    ${coverUrl ? `<img src="${coverUrl}" alt="" loading="lazy">` : `<span class="artist-art-monogram">${escapeHtml((artist.name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toLocaleUpperCase())}</span>`}
-                    <span class="artist-art-shade"></span>
-                    <span class="artist-art-mic"><i class="fa-solid fa-microphone-lines"></i></span>
-                    <button type="button" class="artist-play-btn" data-artist-play="${escapeHtml(artist.name)}" aria-label="${t('playArtist')}: ${escapeHtml(artist.name)}" title="${t('playArtist')}"><i class="fa-solid fa-play"></i></button>
-                </div>
-                <div class="artist-card-content">
-                    <span class="artist-card-kicker">${t('artistsTitle')} ${String(index + 1).padStart(2, '0')}</span>
-                    <h2 title="${escapeHtml(artist.name)}">${escapeHtml(artist.name)}</h2>
-                    <div class="artist-card-stats">
-                        <span><i class="fa-solid fa-music"></i>${artist.tracks.length} ${t('tracks')}</span>
-                        <span><i class="fa-solid fa-compact-disc"></i>${albumCount} ${t('albumsTitle')}</span>
-                        <span><i class="fa-solid fa-heart"></i>${likedCount} ${t('likedTracks')}</span>
-                    </div>
-                    <div class="artist-card-footer"><span><i class="fa-solid fa-headphones"></i>${plays.toLocaleString(currentLanguage === 'fa' ? 'fa-IR' : 'en-US')} ${t('plays')}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
-                </div>
-            </article>`;
-    }).join('');
-
-    mainSection.innerHTML = `
-        <div class="artists-page">
-            <header class="artists-page-header">
-                <div class="artists-page-heading">
-                    <span class="artists-page-eyebrow"><i class="fa-solid fa-compact-disc"></i>${t('artistsCollection')}</span>
-                    <h1>${t('artistsTitle')}</h1>
-                    <p>${t('artistsDescription')}</p>
-                </div>
-                <div class="artists-header-count"><strong>${artists.length.toLocaleString(currentLanguage === 'fa' ? 'fa-IR' : 'en-US')}</strong><span>${t('uniqueArtists')}</span></div>
-            </header>
-            <div class="artists-toolbar">
-            <label class="artists-search"><i class="fa-solid fa-magnifying-glass"></i><input id="artistSearchInput" type="search" placeholder="${t('artistSearchPlaceholder')}" autocomplete="off"></label>
-                <span class="artists-result-count">${tracks.length.toLocaleString(currentLanguage === 'fa' ? 'fa-IR' : 'en-US')} ${t('tracks')}</span>
-            </div>
-            <div class="artists-grid" id="artistsGrid">${artistCards}</div>
-            <div class="artists-no-results" id="artistsNoResults" hidden><i class="fa-solid fa-microphone-slash"></i><span>${t('artistSearchEmpty')}</span></div>
-        </div>`;
-
-    const searchInput = document.getElementById('artistSearchInput');
-    if (searchInput) {
-        searchInput.addEventListener('input', () => {
-            const query = searchInput.value.trim().toLocaleLowerCase(currentLanguage === 'fa' ? 'fa' : 'en');
-            let visibleCount = 0;
-            mainSection.querySelectorAll('.artist-card').forEach(card => {
-                const matches = (card.dataset.artistName || '').toLocaleLowerCase(currentLanguage === 'fa' ? 'fa' : 'en').includes(query);
-                card.hidden = !matches;
-                if (matches) visibleCount++;
-            });
-            const empty = document.getElementById('artistsNoResults');
-            if (empty) empty.hidden = visibleCount > 0;
-        });
-    }
+    window.KoraiPlayerReact?.renderArtists();
 }
 
 function showArtistDetail(artistName) {
-    const artistTracks = tracks.filter(track => (String(track.artist || '').trim() || t('unknownArtist')) === artistName);
-    if (artistTracks.length === 0) return;
-    const mainSection = document.getElementById('dynamicSectionContainer');
-    if (!mainSection) return;
-    let artistCover = null;
-    for (const track of artistTracks) { if (track.hasCover) { artistCover = `http://127.0.0.1:${apiPort}/api/tracks/${encodeURIComponent(track.id)}/cover`; break; } }
-    const coverHtml = artistCover ? `<img src="${artistCover}" alt="${escapeHtml(artistName)}">` : '<i class="fa-solid fa-microphone-alt"></i>';
-    // Simplified artist detail: compact header + plain list to reduce DOM complexity
-    let listHtml = '';
-    artistTracks.forEach((track, index) => {
-        const isActive = currentTrackId === track.id;
-        const indexText = isActive && isPlaying ? '<i class="fa-solid fa-pause"></i>' : (index + 1);
-        listHtml += `
-            <li class="artist-track-item ${isActive ? 'active' : ''}" data-track-id="${track.id}" role="button" tabindex="0" aria-label="${escapeHtml(track.title || t('untitled'))} — ${formatTime(track.duration)}">
-                <span class="track-index"><span class="artist-track-number">${indexText}</span><i class="fa-solid fa-play artist-track-play-icon" aria-hidden="true"></i></span>
-                <span class="track-title">${escapeHtml(track.title || 'Untitled')}</span>
-                <span class="track-duration"><i class="fa-regular fa-clock" aria-hidden="true"></i>${formatTime(track.duration)}</span>
-            </li>`;
-    });
-
-    mainSection.innerHTML = `
-        <div class="artist-detail-view simple-artist-view">
-            <button class="back-to-artists-btn"><i class="fa-solid fa-arrow-right"></i> ${t('backToArtists') || 'Back to Artists'}</button>
-            <div class="artist-header simple">
-                <div class="artist-header-avatar">${coverHtml}</div>
-                <div class="artist-header-info">
-                    <h2>${escapeHtml(artistName)}</h2>
-                    <p>${artistTracks.length} ${t('tracksCount') || 'tracks'}</p>
-                    <div>
-                        <button class="play-artist-btn"><i class="fa-solid fa-play"></i> ${t('playArtist') || 'Play All'}</button>
-                    </div>
-                </div>
-            </div>
-            <div class="artist-tracks-list">
-                <div class="artist-tracks-heading">
-                    <span><i class="fa-solid fa-music" aria-hidden="true"></i>${t('tracks') || 'Tracks'}</span>
-                    <span>${artistTracks.length}</span>
-                </div>
-                <ul class="artist-track-list">
-                    ${listHtml}
-                </ul>
-            </div>
-        </div>`;
-
-    // Wire small action buttons programmatically and use delegation for list interactions
-    const backBtn = mainSection.querySelector('.back-to-artists-btn');
-    if (backBtn) backBtn.addEventListener('click', () => renderArtists());
-    const playArtistBtn = mainSection.querySelector('.play-artist-btn');
-    if (playArtistBtn) playArtistBtn.addEventListener('click', () => playArtist(artistName));
-
-    const listEl = mainSection.querySelector('.artist-track-list');
-    if (listEl) {
-        listEl.addEventListener('contextmenu', (e) => {
-            const li = e.target.closest && e.target.closest('li');
-            if (!li) return;
-            const id = parseInt(li.dataset.trackId);
-            if (!id) return;
-            e.preventDefault();
-            showPlaylistContextMenu(id, e.clientX, e.clientY);
-        });
-    }
+    window.KoraiPlayerReact?.showArtistDetail(artistName);
 }
 
 // =============================================================================
